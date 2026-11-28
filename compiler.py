@@ -4,6 +4,7 @@ import argparse
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 parser = argparse.ArgumentParser(prog='compiler')
@@ -87,6 +88,21 @@ def do_assemble(source_file: Path, keep_assembly: bool) -> int:
     executable_file = source_file.with_suffix("")
     flags = ["-arch", "x86_64"] if sys.platform == "darwin" else []
     ret = subprocess.run(["clang", *flags, "-x", "assembler", str(assembly_file), "-o", str(executable_file)])
+
+    # # Works on Arch / Manjaro Linux, and is kind of cool if you don't want to invoke clang twice
+    # # Assemble and Link the file
+    # with tempfile.TemporaryDirectory() as tmp:
+    #     object_file = Path(tmp) / "output.o"
+    #     ret = subprocess.run(["as", "--64", str(assembly_file), "-o", str(object_file)])
+    #     if ret.returncode == 0:
+    #         lib = Path("/usr/lib")
+    #         ret = subprocess.run([
+    #             "ld", "-o", str(executable_file),
+    #             "-dynamic-linker", "/lib64/ld-linux-x86-64.so.2",
+    #             str(lib / "crt1.o"), str(lib / "crti.o"),
+    #             str(object_file), "-L" + str(lib), "-lc", str(lib / "crtn.o"),
+    #         ])
+
     # remove the assembly file
     if not keep_assembly and assembly_file.exists():
         assembly_file.unlink()

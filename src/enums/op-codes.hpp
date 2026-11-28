@@ -27,6 +27,7 @@ enum class OpCode : int {
     OP_NOT,        //!< Logical negation; produces 1 for zero, otherwise 0.
 
     OP_DECREMENT, //!< Declared but not emitted by the parser or handled by the tackifier.
+    OP_INCREMENT, //!< Declared but not emitted by the parser or handled by the tackifier.
 
     // Binary operators
     OP_ADD,      //!< Add the operands.
@@ -50,8 +51,15 @@ enum class OpCode : int {
     OP_LESS_THAN_EQUAL,    //!< Test whether left is less than or equal to right; result is 0 or 1.
     OP_GREATER_THAN_EQUAL, //!< Test whether left is greater than or equal to right; result is 0 or 1.
 
+    // Assignment Operators
+    OP_DECLARE, //!< Declare a variable.
+    OP_ASSIGN,  //!< Assign the right operand to the left operand.
+    // += -= *= /= %=
+    // &= |= ^= <<= >>=
+
     // Values
-    OP_CONSTANT, //!< Supply an integer operand as a decimal string in value.
+    OP_IDENTIFIER, //!< Supply an identifier operand.
+    OP_CONSTANT,   //!< Supply an integer operand as a decimal string in value.
 
     // Keywords
     OP_RETURN, //!< Return the preceding expression result; corresponds to TK_KEYWORD_RETURN.
@@ -63,6 +71,9 @@ enum class OpCode : int {
     OP_AND_BEGIN, //!< After the left operand of &&; skip the right operand if left is zero.
     OP_OR_BEGIN,  //!< After the left operand of ||; skip the right operand if left is nonzero.
 
+    // Discard
+    OP_DISCARD, //!< Discard the preceding expression result; prevents accidental repeated evaluation.
+
     // Error
     OP_ERROR, //!< Parser error record rather than an executable operation.
 };
@@ -73,12 +84,13 @@ enum class OpCode : int {
  * This is used when printing out Byte information to stdout
  */
 const std::map<OpCode, std::string> op_code_string = {
-    // Operators
+    // Unary Operators
     { OpCode::OP_COMPLEMENT, "COMPLEMENT" },
     { OpCode::OP_NEGATE, "NEGATE" },
     { OpCode::OP_NOT, "NOT" },
 
     { OpCode::OP_DECREMENT, "DECREMENT" },
+    { OpCode::OP_INCREMENT, "INCREMENT" },
 
     // Binary operators
     { OpCode::OP_ADD, "ADD" },
@@ -102,7 +114,14 @@ const std::map<OpCode, std::string> op_code_string = {
     { OpCode::OP_LESS_THAN_EQUAL, "LESS_THAN_EQUAL" },
     { OpCode::OP_GREATER_THAN_EQUAL, "GREATER_THAN_EQUAL" },
 
+    // Assignment Operators
+    { OpCode::OP_DECLARE, "DECLARE" },
+    { OpCode::OP_ASSIGN, "ASSIGN" },
+    // += -= *= /= %=
+    // &= |= ^= <<= >>=
+
     // Values
+    { OpCode::OP_IDENTIFIER, "IDENTIFIER" },
     { OpCode::OP_CONSTANT, "CONSTANT" },
 
     // Keywords
@@ -114,6 +133,9 @@ const std::map<OpCode, std::string> op_code_string = {
     // Short-circuit markers
     { OpCode::OP_AND_BEGIN, "AND_BEGIN" },
     { OpCode::OP_OR_BEGIN, "OR_BEGIN" },
+
+    // Discard
+    { OpCode::OP_DISCARD, "DISCARD" },
 
     // Error
     { OpCode::OP_ERROR, "ERROR" },

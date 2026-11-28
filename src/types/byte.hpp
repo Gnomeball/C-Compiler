@@ -200,12 +200,22 @@ class Byte {
         std::string to_string() const {
             std::string out = "Byte [Op: " + op_code_string.at(this->op);
 
-            if (this->op == OpCode::OP_FUNCTION) {
-                out += ", Identifier: " + this->value;
-            } else if (this->op == OpCode::OP_CONSTANT) {
-                out += ", Value: " + this->value;
-            } else if (this->op == OpCode::OP_ERROR) {
-                out += ", Error: " + this->value;
+            switch (this->op) {
+                case OpCode::OP_IDENTIFIER:
+                case OpCode::OP_CONSTANT:
+                    out += ", Value: " + this->value;
+                    break;
+                case OpCode::OP_RETURN:
+                    break;
+                case OpCode::OP_DECLARE:
+                case OpCode::OP_FUNCTION:
+                    out += ", Identifier: " + this->value;
+                    break;
+                case OpCode::OP_ERROR:
+                    out += ", Error: " + this->value;
+                    break;
+                default:
+                    break;
             }
 
             return out + "]";

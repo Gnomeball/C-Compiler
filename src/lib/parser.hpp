@@ -175,14 +175,99 @@ class Parser {
         }
 
         /**
+         * \brief Returns the precedence of a binary operator Token
+         *
+         * A higher value binds more tightly. Any Token that is not a binary_op
+         * returns -1, which is below every valid minimum precedence and so ends
+         * the precedence-climbing loop in parse_expression.
+         *
+         * \param type The TokenType to check
+         * \return The precedence of the operator, or -1 if it is not a binary_op
+         */
+        static int precedence_of(const TokenType type) {
+            switch (type) {
+                case TokenType::TK_STAR:
+                case TokenType::TK_SLASH:
+                case TokenType::TK_PERCENTAGE:
+                    return 50;
+                case TokenType::TK_PLUS:
+                case TokenType::TK_MINUS:
+                    return 45;
+                case TokenType::TK_LEFT_CHEVRONS:
+                case TokenType::TK_RIGHT_CHEVRONS:
+                    return 40;
+                case TokenType::TK_LESS:
+                case TokenType::TK_LESS_EQUAL:
+                case TokenType::TK_GREATER:
+                case TokenType::TK_GREATER_EQUAL:
+                    return 39;
+                case TokenType::TK_EQUAL_EQUAL:
+                case TokenType::TK_BANG_EQUAL:
+                    return 38;
+                case TokenType::TK_AMPERSAND:
+                    return 35;
+                case TokenType::TK_CARET:
+                    return 30;
+                case TokenType::TK_PIPE:
+                    return 25;
+                case TokenType::TK_AMPE_AMPE:
+                    return 20;
+                case TokenType::TK_PIPE_PIPE:
+                    return 15;
+                case TokenType::TK_EQUAL:
+                    return 1;
+                default:
+                    return -1;
+            }
+        }
+
+        /**
+         * \brief Helper function to map an operator Token to its OpCode
+         *
+         * \param type The TokenType of the operator
+         *
+         * \return The matching OpCode, or OP_ERROR for an unsupported token.
+         */
+        static OpCode op_code_for(const TokenType type) {
+            switch (type) {
+                case TokenType::TK_PLUS:           return OpCode::OP_ADD;
+                case TokenType::TK_MINUS:          return OpCode::OP_SUBTRACT;
+                case TokenType::TK_STAR:           return OpCode::OP_MULTIPLY;
+                case TokenType::TK_SLASH:          return OpCode::OP_DIVIDE;
+
+                case TokenType::TK_PERCENTAGE:     return OpCode::OP_MODULO;
+                case TokenType::TK_CARET:          return OpCode::OP_BW_XOR;
+                case TokenType::TK_AMPERSAND:      return OpCode::OP_BW_AND;
+                case TokenType::TK_PIPE:           return OpCode::OP_BW_OR;
+
+                case TokenType::TK_EQUAL:          return OpCode::OP_ASSIGN;
+                case TokenType::TK_GREATER:        return OpCode::OP_GREATER_THAN;
+                case TokenType::TK_LESS:           return OpCode::OP_LESS_THAN;
+
+                case TokenType::TK_AMPE_AMPE:      return OpCode::OP_LOGIC_AND;
+                case TokenType::TK_PIPE_PIPE:      return OpCode::OP_LOGIC_OR;
+
+                case TokenType::TK_BANG_EQUAL:     return OpCode::OP_NOT_EQUAL;
+                case TokenType::TK_EQUAL_EQUAL:    return OpCode::OP_EQUAL;
+                case TokenType::TK_GREATER_EQUAL:  return OpCode::OP_GREATER_THAN_EQUAL;
+                case TokenType::TK_LESS_EQUAL:     return OpCode::OP_LESS_THAN_EQUAL;
+
+                case TokenType::TK_LEFT_CHEVRONS:  return OpCode::OP_LEFT_SHIFT;
+                case TokenType::TK_RIGHT_CHEVRONS: return OpCode::OP_RIGHT_SHIFT;
+
+                default:                           return OpCode::OP_ERROR;
+            }
+        }
+
+        /**
          * \brief Emit an OP_FUNCTION Byte for the front token and expect an identifier.
          *
-         * Currently identifiers are only used as function names. The Byte is
-         * emitted before the token type is checked by consume_token().
+         * fixme: The Byte is emitted before the token type is checked by consume_token().
          */
-        void parse_identifier() {
-            // Right now this only supports function names, in time it needs to support variables
-            add_byte(Byte(OpCode::OP_FUNCTION, this->tokens->front().get_value()));
+        void parse_identifier(OpCode op) {
+            if (this->tokens->front().get_type() == TokenType::TK_IDENTIFIER) {
+                add_byte(Byte(op, this->tokens->front().get_value()));
+            }
             consume_token(TokenType::TK_IDENTIFIER, ErrorType::ET_EXPECTED_IDENTIFIER);
         }
 
@@ -232,23 +317,12 @@ class Parser {
          * A factor is the operand of a binary expression: a unary operator
          * applied to another factor, a parenthesised expression, or an integer.
          *
-         * Note: This function may change substantially, or be removed entirely in future.
+         * Grammar ::=
+         *     ( "-" | "~" | "!" ) factor | "(" expression ")" | integer | identifier
          */
         void parse_factor() {
             switch (this->tokens->front().get_type()) {
-                // unary_op factor
-                case TokenType::TK_TILDE: {
-                    consume_token(TokenType::TK_TILDE);
-                    parse_factor();
-                    add_byte(Byte(OpCode::OP_COMPLEMENT));
-                    break;
-                }
-                case TokenType::TK_BANG: {
-                    consume_token(TokenType::TK_BANG);
-                    parse_factor();
-                    add_byte(Byte(OpCode::OP_NOT));
-                    break;
-                }
+                // "-" factor
                 case TokenType::TK_MINUS: {
                     consume_token(TokenType::TK_MINUS);
                     // A '-' immediately followed by an integer is folded into a
@@ -259,6 +333,20 @@ class Parser {
                         parse_factor();
                         add_byte(Byte(OpCode::OP_NEGATE));
                     }
+                    break;
+                }
+                // "~" factor
+                case TokenType::TK_TILDE: {
+                    consume_token(TokenType::TK_TILDE);
+                    parse_factor();
+                    add_byte(Byte(OpCode::OP_COMPLEMENT));
+                    break;
+                }
+                // "!" factor
+                case TokenType::TK_BANG: {
+                    consume_token(TokenType::TK_BANG);
+                    parse_factor();
+                    add_byte(Byte(OpCode::OP_NOT));
                     break;
                 }
                 // "(" expression ")"
@@ -273,86 +361,15 @@ class Parser {
                     parse_constant();
                     break;
                 }
+                // identifier
+                case TokenType::TK_IDENTIFIER: {
+                    parse_identifier(OpCode::OP_IDENTIFIER);
+                    break;
+                }
                 default: {
                     // error, expected a factor
                     consume_token(TokenType::TK_CONSTANT, ErrorType::ET_EXPECTED_EXPRESSION);
                 }
-            }
-        }
-
-        /**
-         * \brief Returns the precedence of a binary operator Token
-         *
-         * A higher value binds more tightly. Any Token that is not a binary_op
-         * returns -1, which is below every valid minimum precedence and so ends
-         * the precedence-climbing loop in parse_expression.
-         *
-         * \param type The TokenType to check
-         * \return The precedence of the operator, or -1 if it is not a binary_op
-         */
-        static int precedence_of(const TokenType type) {
-            switch (type) {
-                case TokenType::TK_STAR:
-                case TokenType::TK_SLASH:
-                case TokenType::TK_PERCENTAGE:
-                    return 50;
-                case TokenType::TK_PLUS:
-                case TokenType::TK_MINUS:
-                    return 45;
-                case TokenType::TK_LEFT_CHEVRONS:
-                case TokenType::TK_RIGHT_CHEVRONS:
-                    return 40;
-                case TokenType::TK_LESS:
-                case TokenType::TK_LESS_EQUAL:
-                case TokenType::TK_GREATER:
-                case TokenType::TK_GREATER_EQUAL:
-                    return 39;
-                case TokenType::TK_EQUAL_EQUAL:
-                case TokenType::TK_BANG_EQUAL:
-                    return 38;
-                case TokenType::TK_AMPERSAND:
-                    return 35;
-                case TokenType::TK_CARET:
-                    return 30;
-                case TokenType::TK_PIPE:
-                    return 25;
-                case TokenType::TK_AMPE_AMPE:
-                    return 20;
-                case TokenType::TK_PIPE_PIPE:
-                    return 15;
-                default:
-                    return -1;
-            }
-        }
-
-        /**
-         * \brief Helper function to map an operator Token to its OpCode
-         *
-         * \param type The TokenType of the operator
-         *
-         * \return The matching OpCode, or OP_ERROR for an unsupported token.
-         */
-        static OpCode op_code_for(const TokenType type) {
-            switch (type) {
-                case TokenType::TK_PLUS:           return OpCode::OP_ADD;
-                case TokenType::TK_MINUS:          return OpCode::OP_SUBTRACT;
-                case TokenType::TK_STAR:           return OpCode::OP_MULTIPLY;
-                case TokenType::TK_SLASH:          return OpCode::OP_DIVIDE;
-                case TokenType::TK_PERCENTAGE:     return OpCode::OP_MODULO;
-                case TokenType::TK_AMPERSAND:      return OpCode::OP_BW_AND;
-                case TokenType::TK_PIPE:           return OpCode::OP_BW_OR;
-                case TokenType::TK_CARET:          return OpCode::OP_BW_XOR;
-                case TokenType::TK_LEFT_CHEVRONS:  return OpCode::OP_LEFT_SHIFT;
-                case TokenType::TK_RIGHT_CHEVRONS: return OpCode::OP_RIGHT_SHIFT;
-                case TokenType::TK_AMPE_AMPE:      return OpCode::OP_LOGIC_AND;
-                case TokenType::TK_PIPE_PIPE:      return OpCode::OP_LOGIC_OR;
-                case TokenType::TK_EQUAL_EQUAL:    return OpCode::OP_EQUAL;
-                case TokenType::TK_BANG_EQUAL:     return OpCode::OP_NOT_EQUAL;
-                case TokenType::TK_LESS:           return OpCode::OP_LESS_THAN;
-                case TokenType::TK_GREATER:        return OpCode::OP_GREATER_THAN;
-                case TokenType::TK_LESS_EQUAL:     return OpCode::OP_LESS_THAN_EQUAL;
-                case TokenType::TK_GREATER_EQUAL:  return OpCode::OP_GREATER_THAN_EQUAL;
-                default:                           return OpCode::OP_ERROR;
             }
         }
 
@@ -368,7 +385,7 @@ class Parser {
          *
          * Grammar:
          *
-         * expression     ::= logical_or
+         * expression     ::= logical_or  [ "=" expression ]
          * logical_or     ::= logical_and { "||" logical_and }
          * logical_and    ::= bitwise_or { "&&" bitwise_or }
          * bitwise_or     ::= bitwise_xor { "|" bitwise_xor }
@@ -379,7 +396,7 @@ class Parser {
          * shift          ::= additive { ( "<<" | ">>" ) additive }
          * additive       ::= multiplicative { ( "+" | "-" ) multiplicative }
          * multiplicative ::= factor { ( "*" | "/" | "%" ) factor }
-         * factor         ::= ( "-" | "~" | "!" ) factor | "(" expression ")" | integer
+         * factor         ::= ( "-" | "~" | "!" ) factor | "(" expression ")" | integer | identifier
          *
          * \param min_precedence The minimum operator precedence this call may consume
          */
@@ -410,26 +427,82 @@ class Parser {
                     add_byte(Byte(OpCode::OP_OR_BEGIN));
                 }
 
-                // Parse the right operand at a higher minimum precedence so that
-                // operators of equal precedence are left-associative.
-                parse_expression(precedence + 1);
+                // Parse the right operand at a higher minimum precedence so that operators
+                // of equal precedence are left-associative.  Unless that operator is an
+                // assignment operator, in which case we allow it to associate right.
+                parse_expression(op == TokenType::TK_EQUAL ? precedence : precedence + 1);
                 // Emit the operator Byte last (postfix).
                 add_byte(Byte(op_code_for(op)));
             }
         }
 
         /**
-         * \brief Attempts to Parse a Return Statement
+         * \brief Attempts to Parse a Declaration
+         *
+         * Grammar:
+         *     "int" identifier [ "=" expression ] ";"
+         */
+        void parse_declaration() {
+            consume_token(TokenType::TK_KEYWORD_INT, ErrorType::ET_EXPECTED_INT_KEYWORD);
+            const std::string value = this->tokens->front().get_value();
+            parse_identifier(OpCode::OP_DECLARE);
+            if (this->tokens->front().get_type() == TokenType::TK_EQUAL) {
+                add_byte(Byte(OpCode::OP_IDENTIFIER, value));
+                consume_token(TokenType::TK_EQUAL);
+                parse_expression();
+                if (this->found_error) {
+                    return;
+                }
+                add_byte(Byte(OpCode::OP_ASSIGN));
+                add_byte(Byte(OpCode::OP_DISCARD));
+            }
+            consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
+        };
+
+        /**
+         * \brief Attempts to Parse a Statement
+         *
+         * Grammar:
+         *     "return" expression ";" | expression ";" | ";"
+         */
+        void parse_statement() {
+            if (this->tokens->front().get_type() == TokenType::TK_SEMI_COLON) {
+                // ";"
+                consume_token(TokenType::TK_SEMI_COLON);
+            } else if (this->tokens->front().get_type() == TokenType::TK_KEYWORD_RETURN) {
+                // "return" expression ";"
+                consume_token(TokenType::TK_KEYWORD_RETURN, ErrorType::ET_EXPECTED_RETURN_KEYWORD);
+                parse_expression();
+                add_byte(Byte(OpCode::OP_RETURN));
+                consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
+            } else {
+                // expression ";"
+                parse_expression();
+                if (this->found_error) {
+                    return;
+                }
+                consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
+                if (!this->found_error) {
+                    add_byte(Byte(OpCode::OP_DISCARD));
+                }
+            }
+        }
+
+        /**
+         * \brief Attempts to Parse a Block Content
          *
          * Grammar:
          *
-         * return ::= "return" expression ";"
+         * block_content ::=
+         *     declaration | statement
          */
-        void parse_return() {
-            consume_token(TokenType::TK_KEYWORD_RETURN, ErrorType::ET_EXPECTED_RETURN_KEYWORD);
-            parse_expression();
-            add_byte(Byte(OpCode::OP_RETURN));
-            consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
+        void parse_block_content() {
+            if (this->tokens->front().get_type() == TokenType::TK_KEYWORD_INT) {
+                // All declarations currently start with the int keyword (which is so terribly handy)
+                parse_declaration();
+            } else {
+                parse_statement();
+            }
         }
 
         /**
@@ -437,12 +510,21 @@ class Parser {
          *
          * Grammar:
          *
-         * block ::= "{" return "}"
+         * block ::=
+         *     "{" block_content* "}"
          */
         void parse_block() {
             consume_token(TokenType::TK_OPEN_BRACE, ErrorType::ET_EXPECTED_OPEN_BRACE);
-            parse_return();
-            consume_token(TokenType::TK_CLOSE_BRACE, ErrorType::ET_EXPECTED_CLOSE_BRACE);
+
+            while (!this->found_error && !this->tokens->empty() &&
+                   this->tokens->front().get_type() != TokenType::TK_CLOSE_BRACE &&
+                   this->tokens->front().get_type() != TokenType::TK_EOF) {
+                parse_block_content();
+            }
+
+            if (!this->found_error && !this->tokens->empty()) {
+                consume_token(TokenType::TK_CLOSE_BRACE, ErrorType::ET_EXPECTED_CLOSE_BRACE);
+            }
         }
 
         /**
@@ -450,13 +532,14 @@ class Parser {
          *
          * Grammar:
          *
-         * function ::= "int" identifier "(" [ "void" ] ")" block
+         * function ::=
+         *     "int" identifier "(" [ "void" ] ")" block
          *
          * Note: The void keyword is optional
          */
         void parse_function() {
             consume_token(TokenType::TK_KEYWORD_INT, ErrorType::ET_EXPECTED_INT_KEYWORD);
-            parse_identifier();
+            parse_identifier(OpCode::OP_FUNCTION);
             consume_token(TokenType::TK_OPEN_PARENTHESIS, ErrorType::ET_EXPECTED_OPEN_PARENTHESIS);
             // void keyword should be optional
             if (this->tokens->front().get_type() == TokenType::TK_KEYWORD_VOID) {
@@ -471,7 +554,8 @@ class Parser {
          *
          * Grammar:
          *
-         * program ::= function
+         * program ::=
+         *     function
          */
         void parse_program() {
             parse_function();

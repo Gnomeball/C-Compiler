@@ -4,12 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ### In progress
 
-Chapter Four;
+Chapter Five;
 
+- [x] Tokenising
 - [x] Parsing
-- [x] Tackifying
-- [x] Code Generation
-- [ ] Clean up the codebase some more
+- [ ] Tackifying
+- [ ] Code Generation
 
 Stretch Goals, listed in order of how achievable I think they might be:
 
@@ -24,6 +24,21 @@ Significantly done; though will always remain work in progress.
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
 
 #### 2026-11-28
+
+That wasn't as tricky as I thought it might be; the grammar has been extended, and with it with have new op-codes and a slightly different parser arrangement to align with it - gone is `parse_return` and in its place we have `parse_statement` and `parse_declaration`, etc.  
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 5 --stage parse --verbose
+...................................................................................................................................................
+----------------------------------------------------------------------
+Ran 147 tests in 8.508s
+
+OK
+```
+
+Documentation has also been updated to match.
+
+### Chapter Four Complete - 2026-11-28
 
 Technically "tomorrow" I guess, but uhh, extending the error handler to the parser wasn't too bad, and actually quite a small job.  Bytes now carry a length, and can print out their diagnostics nicely.
 

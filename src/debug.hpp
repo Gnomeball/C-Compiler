@@ -44,7 +44,7 @@
  * Token [Type: TK_CLOSE_BRACE]
  * Token [Type: TK_EOF]
  */
-// #define DEBUG_PRINT_TOKENS
+#define DEBUG_PRINT_TOKENS
 
 /**
  * \brief When printing out the list of Tokens this will add their line number and position in line to the output
@@ -84,7 +84,7 @@
  * Byte [Op: CONSTANT, Value: 8]
  * Byte [Op: RETURN]
  */
-// #define DEBUG_PRINT_BYTES
+#define DEBUG_PRINT_BYTES
 
 /**
  * \brief Prints out each Tacky as it is Tackified
