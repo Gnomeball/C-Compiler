@@ -192,8 +192,8 @@ class Tackify {
                 case OpCode::OP_BW_AND:             tacky_op = TackyOp::TACKY_BW_AND; break;
                 case OpCode::OP_BW_OR:              tacky_op = TackyOp::TACKY_BW_OR; break;
                 case OpCode::OP_BW_XOR:             tacky_op = TackyOp::TACKY_BW_XOR; break;
-                case OpCode::OP_LEFT_SHIFT:         tacky_op = TackyOp::TACKY_LEFT_SHIFT; break;
-                case OpCode::OP_RIGHT_SHIFT:        tacky_op = TackyOp::TACKY_RIGHT_SHIFT; break;
+                case OpCode::OP_BW_LEFT_SHIFT:      tacky_op = TackyOp::TACKY_LEFT_SHIFT; break;
+                case OpCode::OP_BW_RIGHT_SHIFT:     tacky_op = TackyOp::TACKY_RIGHT_SHIFT; break;
                 case OpCode::OP_EQUAL:              tacky_op = TackyOp::TACKY_EQUAL; break;
                 case OpCode::OP_NOT_EQUAL:          tacky_op = TackyOp::TACKY_NOT_EQUAL; break;
                 case OpCode::OP_LESS_THAN:          tacky_op = TackyOp::TACKY_LESS_THAN; break;
@@ -367,8 +367,8 @@ class Tackify {
                     case OpCode::OP_BW_AND:
                     case OpCode::OP_BW_OR:
                     case OpCode::OP_BW_XOR:
-                    case OpCode::OP_LEFT_SHIFT:
-                    case OpCode::OP_RIGHT_SHIFT:
+                    case OpCode::OP_BW_LEFT_SHIFT:
+                    case OpCode::OP_BW_RIGHT_SHIFT:
                     case OpCode::OP_EQUAL:
                     case OpCode::OP_NOT_EQUAL:
                     case OpCode::OP_LESS_THAN:

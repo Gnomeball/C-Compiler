@@ -32,7 +32,8 @@ statement ::=
 
 // Expressions, with precedence parsing
 
-expression     ::= logical_or [ "=" expression ]
+expression     ::= logical_or [ assigment_op expression ]
+assigment_op   ::= "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>="
 logical_or     ::= logical_and { "||" logical_and }
 logical_and    ::= bitwise_or { "&&" bitwise_or }
 bitwise_or     ::= bitwise_xor { "|" bitwise_xor }
@@ -43,7 +44,9 @@ relational     ::= shift { ( "<" | ">" | "<=" | ">=" ) shift }
 shift          ::= additive { ( "<<" | ">>" ) additive }
 additive       ::= multiplicative { ( "+" | "-" ) multiplicative }
 multiplicative ::= factor { ( "*" | "/" | "%" ) factor }
-factor         ::= ( "-" | "~" | "!" ) factor | "(" expression ")" | integer | identifier
+factor         ::= ( "-" | "~" | "!" | "++" | "--" ) factor | postfix
+postfix        ::= primary { "++" | "--" }
+primary        ::= "(" expression ")" | integer | identifier
 
 // Raw types
 

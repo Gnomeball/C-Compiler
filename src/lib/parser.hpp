@@ -174,6 +174,8 @@ class Parser {
             this->bytes.push_back(byte);
         }
 
+        // Helpers
+
         /**
          * \brief Returns the precedence of a binary operator Token
          *
@@ -215,6 +217,16 @@ class Parser {
                 case TokenType::TK_PIPE_PIPE:
                     return 15;
                 case TokenType::TK_EQUAL:
+                case TokenType::TK_PLUS_EQUAL:
+                case TokenType::TK_MINUS_EQUAL:
+                case TokenType::TK_STAR_EQUAL:
+                case TokenType::TK_SLASH_EQUAL:
+                case TokenType::TK_PERCENTAGE_EQUAL:
+                case TokenType::TK_AMPERSAND_EQUAL:
+                case TokenType::TK_PIPE_EQUAL:
+                case TokenType::TK_CARET_EQUAL:
+                case TokenType::TK_LEFT_CHEVRONS_EQUAL:
+                case TokenType::TK_RIGHT_CHEVRONS_EQUAL:
                     return 1;
                 default:
                     return -1;
@@ -230,34 +242,75 @@ class Parser {
          */
         static OpCode op_code_for(const TokenType type) {
             switch (type) {
-                case TokenType::TK_PLUS:           return OpCode::OP_ADD;
-                case TokenType::TK_MINUS:          return OpCode::OP_SUBTRACT;
-                case TokenType::TK_STAR:           return OpCode::OP_MULTIPLY;
-                case TokenType::TK_SLASH:          return OpCode::OP_DIVIDE;
+                case TokenType::TK_PLUS:                    return OpCode::OP_ADD;
+                case TokenType::TK_MINUS:                   return OpCode::OP_SUBTRACT;
+                case TokenType::TK_STAR:                    return OpCode::OP_MULTIPLY;
+                case TokenType::TK_SLASH:                   return OpCode::OP_DIVIDE;
 
-                case TokenType::TK_PERCENTAGE:     return OpCode::OP_MODULO;
-                case TokenType::TK_CARET:          return OpCode::OP_BW_XOR;
-                case TokenType::TK_AMPERSAND:      return OpCode::OP_BW_AND;
-                case TokenType::TK_PIPE:           return OpCode::OP_BW_OR;
+                case TokenType::TK_PERCENTAGE:              return OpCode::OP_MODULO;
+                case TokenType::TK_CARET:                   return OpCode::OP_BW_XOR;
+                case TokenType::TK_AMPERSAND:               return OpCode::OP_BW_AND;
+                case TokenType::TK_PIPE:                    return OpCode::OP_BW_OR;
 
-                case TokenType::TK_EQUAL:          return OpCode::OP_ASSIGN;
-                case TokenType::TK_GREATER:        return OpCode::OP_GREATER_THAN;
-                case TokenType::TK_LESS:           return OpCode::OP_LESS_THAN;
+                case TokenType::TK_EQUAL:                   return OpCode::OP_ASSIGN;
+                case TokenType::TK_GREATER:                 return OpCode::OP_GREATER_THAN;
+                case TokenType::TK_LESS:                    return OpCode::OP_LESS_THAN;
 
-                case TokenType::TK_AMPE_AMPE:      return OpCode::OP_LOGIC_AND;
-                case TokenType::TK_PIPE_PIPE:      return OpCode::OP_LOGIC_OR;
+                case TokenType::TK_AMPE_AMPE:               return OpCode::OP_LOGIC_AND;
+                case TokenType::TK_PIPE_PIPE:               return OpCode::OP_LOGIC_OR;
 
-                case TokenType::TK_BANG_EQUAL:     return OpCode::OP_NOT_EQUAL;
-                case TokenType::TK_EQUAL_EQUAL:    return OpCode::OP_EQUAL;
-                case TokenType::TK_GREATER_EQUAL:  return OpCode::OP_GREATER_THAN_EQUAL;
-                case TokenType::TK_LESS_EQUAL:     return OpCode::OP_LESS_THAN_EQUAL;
+                case TokenType::TK_BANG_EQUAL:              return OpCode::OP_NOT_EQUAL;
+                case TokenType::TK_EQUAL_EQUAL:             return OpCode::OP_EQUAL;
+                case TokenType::TK_GREATER_EQUAL:           return OpCode::OP_GREATER_THAN_EQUAL;
+                case TokenType::TK_LESS_EQUAL:              return OpCode::OP_LESS_THAN_EQUAL;
 
-                case TokenType::TK_LEFT_CHEVRONS:  return OpCode::OP_LEFT_SHIFT;
-                case TokenType::TK_RIGHT_CHEVRONS: return OpCode::OP_RIGHT_SHIFT;
+                case TokenType::TK_PLUS_EQUAL:              return OpCode::OP_ADD_ASSIGN;
+                case TokenType::TK_MINUS_EQUAL:             return OpCode::OP_SUBTRACT_ASSIGN;
+                case TokenType::TK_STAR_EQUAL:              return OpCode::OP_MULTIPLY_ASSIGN;
+                case TokenType::TK_SLASH_EQUAL:             return OpCode::OP_DIVIDE_ASSIGN;
 
-                default:                           return OpCode::OP_ERROR;
+                case TokenType::TK_PERCENTAGE_EQUAL:        return OpCode::OP_MODULO_ASSIGN;
+                case TokenType::TK_AMPERSAND_EQUAL:         return OpCode::OP_BW_AND_ASSIGN;
+                case TokenType::TK_PIPE_EQUAL:              return OpCode::OP_BW_OR_ASSIGN;
+                case TokenType::TK_CARET_EQUAL:             return OpCode::OP_BW_XOR_ASSIGN;
+
+                case TokenType::TK_LEFT_CHEVRONS:           return OpCode::OP_BW_LEFT_SHIFT;
+                case TokenType::TK_RIGHT_CHEVRONS:          return OpCode::OP_BW_RIGHT_SHIFT;
+
+                case TokenType::TK_LEFT_CHEVRONS_EQUAL:     return OpCode::OP_BW_LEFT_SHIFT_ASSIGN;
+                case TokenType::TK_RIGHT_CHEVRONS_EQUAL:    return OpCode::OP_BW_RIGHT_SHIFT_ASSIGN;
+
+                default:                                    return OpCode::OP_ERROR;
             }
         }
+
+        /**
+         * \brief Helper function to determine if a token represents an assignment operator.
+         *
+         * \param token The token type to check
+         *
+         * \return true if the token represents an assignment operator, false otherwise.
+         */
+        static bool is_assignment_op(const TokenType token) {
+            switch (op_code_for(token)) {
+                case OpCode::OP_ASSIGN:
+                case OpCode::OP_ADD_ASSIGN:
+                case OpCode::OP_SUBTRACT_ASSIGN:
+                case OpCode::OP_MULTIPLY_ASSIGN:
+                case OpCode::OP_DIVIDE_ASSIGN:
+                case OpCode::OP_MODULO_ASSIGN:
+                case OpCode::OP_BW_AND_ASSIGN:
+                case OpCode::OP_BW_OR_ASSIGN:
+                case OpCode::OP_BW_XOR_ASSIGN:
+                case OpCode::OP_BW_LEFT_SHIFT_ASSIGN:
+                case OpCode::OP_BW_RIGHT_SHIFT_ASSIGN:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        // Main Parsing Functions
 
         /**
          * \brief Emit an OP_FUNCTION Byte for the front token and expect an identifier.
@@ -312,43 +365,13 @@ class Parser {
         }
 
         /**
-         * \brief Attempts to Parse a Factor
-         *
-         * A factor is the operand of a binary expression: a unary operator
-         * applied to another factor, a parenthesised expression, or an integer.
+         * \brief Attempts to parse a primary expression.
          *
          * Grammar ::=
-         *     ( "-" | "~" | "!" ) factor | "(" expression ")" | integer | identifier
+         *     "(" expression ")" | integer | identifier
          */
-        void parse_factor() {
+        void parse_primary() {
             switch (this->tokens->front().get_type()) {
-                // "-" factor
-                case TokenType::TK_MINUS: {
-                    consume_token(TokenType::TK_MINUS);
-                    // A '-' immediately followed by an integer is folded into a
-                    // single negative constant; otherwise it negates the factor.
-                    if (this->tokens->front().get_type() == TokenType::TK_CONSTANT) {
-                        parse_constant(true);
-                    } else {
-                        parse_factor();
-                        add_byte(Byte(OpCode::OP_NEGATE));
-                    }
-                    break;
-                }
-                // "~" factor
-                case TokenType::TK_TILDE: {
-                    consume_token(TokenType::TK_TILDE);
-                    parse_factor();
-                    add_byte(Byte(OpCode::OP_COMPLEMENT));
-                    break;
-                }
-                // "!" factor
-                case TokenType::TK_BANG: {
-                    consume_token(TokenType::TK_BANG);
-                    parse_factor();
-                    add_byte(Byte(OpCode::OP_NOT));
-                    break;
-                }
                 // "(" expression ")"
                 case TokenType::TK_OPEN_PARENTHESIS: {
                     consume_token(TokenType::TK_OPEN_PARENTHESIS);
@@ -367,8 +390,115 @@ class Parser {
                     break;
                 }
                 default: {
-                    // error, expected a factor
+                    // Possibly an error, throw expected expression
                     consume_token(TokenType::TK_CONSTANT, ErrorType::ET_EXPECTED_EXPRESSION);
+                    break;
+                }
+            }
+        }
+
+        /**
+         * \brief Attempts to parse a Postfix Expression.
+         *
+         * Grammar ::=
+         *    primary { "++" | "--" }
+         */
+        void parse_postfix() {
+            parse_primary();
+
+            while (!this->found_error && !this->tokens->empty()) {
+                if (this->tokens->front().get_type() == TokenType::TK_PLUS_PLUS) {
+                    consume_token(TokenType::TK_PLUS_PLUS);
+                    add_byte(Byte(OpCode::OP_POSTFIX_INCREMENT));
+                } else if (this->tokens->front().get_type() == TokenType::TK_MINUS_MINUS) {
+                    consume_token(TokenType::TK_MINUS_MINUS);
+                    add_byte(Byte(OpCode::OP_POSTFIX_DECREMENT));
+                } else {
+                    // Exit the loop
+                    break;
+                }
+            }
+        }
+
+        /**
+         * \brief Attempts to Parse a Factor.
+         *
+         * A factor is the operand of a binary expression: a unary operator
+         * applied to another factor, a parenthesised expression, or an integer.
+         *
+         * Grammar ::=
+         *     ( "-" | "~" | "!" | "++" | "--" ) factor | postfix
+         */
+        void parse_factor() {
+            switch (this->tokens->front().get_type()) {
+                // "-" factor
+                case TokenType::TK_MINUS: {
+                    consume_token(TokenType::TK_MINUS);
+                    if (this->tokens->empty()) {
+                        // error, expect expression
+                        consume_token(TokenType::TK_CONSTANT, ErrorType::ET_EXPECTED_EXPRESSION);
+                        break;
+                    }
+
+                    const auto current_token = this->tokens->begin();
+                    bool fold_constant = false;
+
+                    // Check what comes after the minus;
+                    if (current_token->get_type() == TokenType::TK_CONSTANT) {
+                        auto next_token = current_token;
+                        ++next_token;
+                        // If it's a constant with a postfix operator, we handle that with a special case;
+                        const bool has_postfix = next_token != this->tokens->end() &&
+                            (next_token->get_type() == TokenType::TK_PLUS_PLUS ||
+                             next_token->get_type() == TokenType::TK_MINUS_MINUS);
+                        // Don't fold the constant if it has a postfix operator;
+                        fold_constant = !has_postfix;
+                    }
+
+                    if (fold_constant) {
+                        // A '-' immediately followed by an integer is folded into a single negative constant;
+                        parse_constant(true);
+                    } else {
+                        // otherwise it's a special case, and we negate the factor.
+                        parse_factor();
+                        if (!this->found_error) {
+                            add_byte(Byte(OpCode::OP_NEGATE));
+                        }
+                    }
+
+                    break;
+                }
+                // "~" factor
+                case TokenType::TK_TILDE: {
+                    consume_token(TokenType::TK_TILDE);
+                    parse_factor();
+                    add_byte(Byte(OpCode::OP_COMPLEMENT));
+                    break;
+                }
+                // "!" factor
+                case TokenType::TK_BANG: {
+                    consume_token(TokenType::TK_BANG);
+                    parse_factor();
+                    add_byte(Byte(OpCode::OP_NOT));
+                    break;
+                }
+                // "++" factor
+                case TokenType::TK_PLUS_PLUS: {
+                    consume_token(TokenType::TK_PLUS_PLUS);
+                    parse_factor();
+                    add_byte(Byte(OpCode::OP_PREFIX_INCREMENT));
+                    break;
+                }
+                // "--" factor
+                case TokenType::TK_MINUS_MINUS: {
+                    consume_token(TokenType::TK_MINUS_MINUS);
+                    parse_factor();
+                    add_byte(Byte(OpCode::OP_PREFIX_DECREMENT));
+                    break;
+                }
+                default: {
+                    // Possibly an error, call parse_postfix
+                    parse_postfix();
                 }
             }
         }
@@ -385,7 +515,8 @@ class Parser {
          *
          * Grammar:
          *
-         * expression     ::= logical_or  [ "=" expression ]
+         * expression     ::= logical_or [ assigment_op expression ]
+         * assigment_op   ::= "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>="
          * logical_or     ::= logical_and { "||" logical_and }
          * logical_and    ::= bitwise_or { "&&" bitwise_or }
          * bitwise_or     ::= bitwise_xor { "|" bitwise_xor }
@@ -396,13 +527,14 @@ class Parser {
          * shift          ::= additive { ( "<<" | ">>" ) additive }
          * additive       ::= multiplicative { ( "+" | "-" ) multiplicative }
          * multiplicative ::= factor { ( "*" | "/" | "%" ) factor }
-         * factor         ::= ( "-" | "~" | "!" ) factor | "(" expression ")" | integer | identifier
+         * factor         ::= ( "-" | "~" | "!" | "++" | "--" ) factor | postfix
+         * postfix        ::= primary { "++" | "--" }
+         * primary        ::= "(" expression ")" | integer | identifier
          *
          * \param min_precedence The minimum operator precedence this call may consume
          */
         void parse_expression(const int min_precedence = 0) {
-            //! Currently maybe a bodge?, but does it enables us to pass tests?
-            // I'm asking this because at one point this function was starting a process to pop an empty list
+            // Check for empty list
             if (this->tokens->empty()) {
                 this->bytes.emplace_back(OpCode::OP_ERROR,"",ErrorType::ET_EXPECTED_EXPRESSION);
                 this->found_error = true;
@@ -430,7 +562,7 @@ class Parser {
                 // Parse the right operand at a higher minimum precedence so that operators
                 // of equal precedence are left-associative.  Unless that operator is an
                 // assignment operator, in which case we allow it to associate right.
-                parse_expression(op == TokenType::TK_EQUAL ? precedence : precedence + 1);
+                parse_expression(is_assignment_op(op) ? precedence : precedence + 1);
                 // Emit the operator Byte last (postfix).
                 add_byte(Byte(op_code_for(op)));
             }

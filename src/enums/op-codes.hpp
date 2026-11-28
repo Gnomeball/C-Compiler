@@ -26,8 +26,11 @@ enum class OpCode : int {
     OP_NEGATE,     //!< Arithmetic negation of the preceding operand.
     OP_NOT,        //!< Logical negation; produces 1 for zero, otherwise 0.
 
-    OP_DECREMENT, //!< Declared but not emitted by the parser or handled by the tackifier.
-    OP_INCREMENT, //!< Declared but not emitted by the parser or handled by the tackifier.
+    OP_PREFIX_DECREMENT, //!< Declared but not emitted by the parser or handled by the tackifier.
+    OP_PREFIX_INCREMENT, //!< Declared but not emitted by the parser or handled by the tackifier.
+
+    OP_POSTFIX_DECREMENT, //!< Declared but not emitted by the parser or handled by the tackifier.
+    OP_POSTFIX_INCREMENT, //!< Declared but not emitted by the parser or handled by the tackifier.
 
     // Binary operators
     OP_ADD,      //!< Add the operands.
@@ -36,11 +39,11 @@ enum class OpCode : int {
     OP_DIVIDE,   //!< Divide the left operand by the right.
     OP_MODULO,   //!< Remainder of the left operand divided by the right.
 
-    OP_BW_AND,      //!< Bitwise AND of the operands.
-    OP_BW_OR,       //!< Bitwise OR of the operands.
-    OP_BW_XOR,      //!< Bitwise XOR of the operands.
-    OP_LEFT_SHIFT,  //!< Shift the left operand left by the right operand.
-    OP_RIGHT_SHIFT, //!< Shift the left operand right by the right operand.
+    OP_BW_AND,         //!< Bitwise AND of the operands.
+    OP_BW_OR,          //!< Bitwise OR of the operands.
+    OP_BW_XOR,         //!< Bitwise XOR of the operands.
+    OP_BW_LEFT_SHIFT,  //!< Shift the left operand left by the number of bits specified by the right operand.
+    OP_BW_RIGHT_SHIFT, //!< Shift the left operand right by the number of bits specified by the right operand.
 
     OP_LOGIC_AND,          //!< Finish a matching AND expression; result is 0 or 1.
     OP_LOGIC_OR,           //!< Finish a matching OR expression; result is 0 or 1.
@@ -54,8 +57,18 @@ enum class OpCode : int {
     // Assignment Operators
     OP_DECLARE, //!< Declare a variable.
     OP_ASSIGN,  //!< Assign the right operand to the left operand.
-    // += -= *= /= %=
-    // &= |= ^= <<= >>=
+
+    OP_ADD_ASSIGN,      //!< Add the right operand to the left operand and assign the result to the left operand.
+    OP_SUBTRACT_ASSIGN, //!< Subtract the right operand from the left operand and assign the result to the left operand.
+    OP_MULTIPLY_ASSIGN, //!< Multiply the left operand by the right operand and assign the result to the left operand.
+    OP_DIVIDE_ASSIGN,   //!< Divide the left operand by the right operand and assign the result to the left operand.
+    OP_MODULO_ASSIGN,   //!< Compute the remainder of the left operand divided by the right operand and assign the result to the left operand.
+
+    OP_BW_AND_ASSIGN,         //!< Perform a bitwise AND operation between the left and right operands and assign the result to the left operand.
+    OP_BW_OR_ASSIGN,          //!< Perform a bitwise OR operation between the left and right operands and assign the result to the left operand.
+    OP_BW_XOR_ASSIGN,         //!< Perform a bitwise XOR operation between the left and right operands and assign the result to the left operand.
+    OP_BW_LEFT_SHIFT_ASSIGN,  //!< Perform a bitwise left shift operation on the left operand by the number of bits specified by the right operand and assign the result to the left operand.
+    OP_BW_RIGHT_SHIFT_ASSIGN, //!< Perform a bitwise right shift operation on the left operand by the number of bits specified by the right operand and assign the result to the left operand.
 
     // Values
     OP_IDENTIFIER, //!< Supply an identifier operand.
@@ -89,8 +102,11 @@ const std::map<OpCode, std::string> op_code_string = {
     { OpCode::OP_NEGATE, "NEGATE" },
     { OpCode::OP_NOT, "NOT" },
 
-    { OpCode::OP_DECREMENT, "DECREMENT" },
-    { OpCode::OP_INCREMENT, "INCREMENT" },
+    { OpCode::OP_PREFIX_DECREMENT, "PREFIX_DECREMENT" },
+    { OpCode::OP_PREFIX_INCREMENT, "PREFIX_INCREMENT" },
+
+    { OpCode::OP_POSTFIX_DECREMENT, "POSTFIX_DECREMENT" },
+    { OpCode::OP_POSTFIX_INCREMENT, "POSTFIX_INCREMENT" },
 
     // Binary operators
     { OpCode::OP_ADD, "ADD" },
@@ -102,8 +118,8 @@ const std::map<OpCode, std::string> op_code_string = {
     { OpCode::OP_BW_AND, "BW_AND" },
     { OpCode::OP_BW_OR, "BW_OR" },
     { OpCode::OP_BW_XOR, "BW_XOR" },
-    { OpCode::OP_LEFT_SHIFT, "LEFT_SHIFT" },
-    { OpCode::OP_RIGHT_SHIFT, "RIGHT_SHIFT" },
+    { OpCode::OP_BW_LEFT_SHIFT, "BW_LEFT_SHIFT" },
+    { OpCode::OP_BW_RIGHT_SHIFT, "BW_RIGHT_SHIFT" },
 
     { OpCode::OP_LOGIC_AND, "LOGIC_AND" },
     { OpCode::OP_LOGIC_OR, "LOGIC_OR" },
@@ -117,8 +133,18 @@ const std::map<OpCode, std::string> op_code_string = {
     // Assignment Operators
     { OpCode::OP_DECLARE, "DECLARE" },
     { OpCode::OP_ASSIGN, "ASSIGN" },
-    // += -= *= /= %=
-    // &= |= ^= <<= >>=
+
+    { OpCode::OP_ADD_ASSIGN, "ADD_ASSIGN" },
+    { OpCode::OP_SUBTRACT_ASSIGN, "SUBTRACT_ASSIGN" },
+    { OpCode::OP_MULTIPLY_ASSIGN, "MULTIPLY_ASSIGN" },
+    { OpCode::OP_DIVIDE_ASSIGN, "DIVIDE_ASSIGN" },
+    { OpCode::OP_MODULO_ASSIGN, "MODULO_ASSIGN" },
+
+    { OpCode::OP_BW_AND_ASSIGN, "BW_AND_ASSIGN" },
+    { OpCode::OP_BW_OR_ASSIGN, "BW_OR_ASSIGN" },
+    { OpCode::OP_BW_XOR_ASSIGN, "BW_XOR_ASSIGN" },
+    { OpCode::OP_BW_LEFT_SHIFT_ASSIGN, "BW_LEFT_SHIFT_ASSIGN" },
+    { OpCode::OP_BW_RIGHT_SHIFT_ASSIGN, "BW_RIGHT_SHIFT_ASSIGN" },
 
     // Values
     { OpCode::OP_IDENTIFIER, "IDENTIFIER" },

@@ -11,6 +11,15 @@ Chapter Five;
 - [ ] Tackifying
 - [ ] Code Generation
 
+Extra Credit;
+
+- [x] Tokenising
+- [x] Parsing
+- [ ] Tackifying
+- [ ] Code Generation
+
+### Stretch Goals
+
 Stretch Goals, listed in order of how achievable I think they might be:
 
 - [ ] Proper Error Handling, perhaps not quite to the level of clang, but at the very least something that gives an indication of where, and what, the error(s) might be.
@@ -22,6 +31,21 @@ Done for the Tokeniser and the Parser, probably not going to be extended into th
 Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
+
+#### 2026-11-28 (again)
+
+Chapter fives extra Credit stuff has been done, even though we can still only parse stuff.
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 5 --stage parse --extra-credit --verbose
+...........................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 203 tests in 11.866s
+
+OK
+```
+
+Not too difficult, though for reasons of sanity I decided to split the increment and decrement operators into both prefix and postfix versions, just to make the parsing a little bit easier to understand.  Both the grammar and parser have again been updated with even more rules and functions to accommodate these.
 
 #### 2026-11-28
 
