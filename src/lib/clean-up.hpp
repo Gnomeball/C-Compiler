@@ -30,7 +30,7 @@ class CleanUp {
         /**
          * \brief Non-owning pointer to the input list, consumed by run().
          */
-        std::list<Assembly> *instructions_in;
+        std::list<Assembly> *instructions_in{};
 
         /**
          * \brief The list of Assembly Instructions after they have been "cleaned up".
@@ -234,7 +234,7 @@ class CleanUp {
          * The input pointer is uninitialised; run() must not be called on an
          * object constructed this way.
          */
-        CleanUp() {} // Default
+        CleanUp() = default; // Default
 
         /**
          * \brief Construct a cleanup pass over a caller-owned list.

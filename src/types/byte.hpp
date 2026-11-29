@@ -34,7 +34,7 @@ class Byte {
         /**
          * \brief The value this Byte carries
          */
-        const std::string value;
+        std::string value;
 
         /**
          * \brief If this Byte is an error, this will be the reason
@@ -81,7 +81,7 @@ class Byte {
          *
          * \param op Which OpCode this Byte carries
          */
-        explicit Byte(const OpCode op)
+        Byte(const OpCode op)
         : op{ op } {}
 
         /**
@@ -126,6 +126,15 @@ class Byte {
          */
         std::string get_value() const {
             return this->value;
+        }
+
+        /**
+         * \brief Set the value of this Byte
+         *
+         * \param value The value of the Byte
+         */
+        void set_value(std::string value) {
+            this->value = std::move(value);
         }
 
         /**

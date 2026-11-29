@@ -84,7 +84,7 @@ MULTIPLY_ASSIGN
 ADD_ASSIGN
 ```
 
-The parser currently does not perform name resolution or validate that an assignment target is a variable. Compound assignments and increment/decrement require modifiable targets; that semantic validation and all corresponding Tacky lowering remain to be implemented.
+The semantic validation pass resolves declared names and verifies that assignment, compound-assignment, and increment/decrement operands are modifiable lvalues. It reports invalid targets at the operator location. Tacky lowering for variable-related operations remains unimplemented.
 
 ## Increment and Decrement
 
@@ -102,7 +102,7 @@ IDENTIFIER          value=a
 POSTFIX_INCREMENT
 ```
 
-The corresponding decrement forms use `PREFIX_DECREMENT` and `POSTFIX_DECREMENT`. Prefix operators yield the updated value; postfix operators yield the previous value. These operations are emitted by the parser, but are not yet lowered by the tackifier. The parser does not yet reject invalid operands such as `5++` or `a++++`; semantic validation must ensure the operand is a modifiable lvalue.
+The corresponding decrement forms use `PREFIX_DECREMENT` and `POSTFIX_DECREMENT`. Prefix operators yield the updated value; postfix operators yield the previous value. These operations are emitted by the parser, but are not yet lowered by the tackifier. Semantic validation rejects invalid operands such as `5++` or `a++++` because they are not modifiable lvalues.
 
 ## Other fields
 

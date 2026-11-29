@@ -38,6 +38,10 @@ enum class ErrorType : int {
     ET_EXPECTED_CLOSE_BRACE, ///< Expected '}' at the end of a function body.
 
     ET_UNEXPECTED_TOKEN_AFTER_FUNCTION, ///< Unexpected token after function declaration
+
+    ET_VARIABLE_ALREADY_DECLARED, ///< Variable with label <x> already declared
+    ET_VARIABLE_NOT_YET_DECLARED, ///< Variable with label <x> not yet declared
+    ET_OPERAND_IS_NOT_MODIFIABLE_LVALUE,     ///< An assignment or update operand is not a modifiable lvalue.
 };
 
 /**
@@ -67,7 +71,11 @@ const std::map<ErrorType, std::string> error_string_values = {
     { ErrorType::ET_EXPECTED_OPEN_BRACE, "Expected '{'" },
     { ErrorType::ET_EXPECTED_CLOSE_BRACE, "Expected '}'" },
 
-    { ErrorType::ET_UNEXPECTED_TOKEN_AFTER_FUNCTION, "Unexpected token after function declaration" }
+    { ErrorType::ET_UNEXPECTED_TOKEN_AFTER_FUNCTION, "Unexpected token after function declaration" },
+
+    { ErrorType::ET_VARIABLE_ALREADY_DECLARED, "Variable with label '@label@' already declared" },
+    { ErrorType::ET_VARIABLE_NOT_YET_DECLARED, "Variable with label '@label@' not yet declared" },
+    { ErrorType::ET_OPERAND_IS_NOT_MODIFIABLE_LVALUE, "Operand is not a modifiable lvalue" },
 };
 
 /**
@@ -82,5 +90,27 @@ const std::map<ErrorType, std::string> error_string_values = {
 inline const std::string& error_type_string(const ErrorType error_type) {
     return error_string_values.at(error_type);
 }
+
+/**
+ * \brief Get the diagnostic reason for the given ErrorType, replacing the placeholder with the given label
+ *
+ * \param error_type The diagnostic reason to look up
+ * \param label The label to replace a placeholder with
+ *
+ * \return The diagnostic reason with the placeholder replaced by the label
+ *
+ * \throws std::out_of_range if the value is not in the map
+ */
+inline std::string error_type_string(const ErrorType error_type, const std::string &label) {
+    std::string message = error_type_string(error_type);
+    const std::string placeholder = "@label@";
+    const auto position = message.find(placeholder);
+
+    if (position != std::string::npos) {
+        message.replace(position, placeholder.size(), label);
+    }
+    return message;
+}
+
 
 #endif // ERROR_TYPE

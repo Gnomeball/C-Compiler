@@ -319,7 +319,9 @@ class Parser {
          */
         void parse_identifier(OpCode op) {
             if (this->tokens->front().get_type() == TokenType::TK_IDENTIFIER) {
-                add_byte(Byte(op, this->tokens->front().get_value()));
+                Byte byte(op, this->tokens->front().get_value());
+                set_position_of(&byte);
+                add_byte(byte);
             }
             consume_token(TokenType::TK_IDENTIFIER, ErrorType::ET_EXPECTED_IDENTIFIER);
         }
@@ -408,11 +410,15 @@ class Parser {
 
             while (!this->found_error && !this->tokens->empty()) {
                 if (this->tokens->front().get_type() == TokenType::TK_PLUS_PLUS) {
+                    Byte operation(OpCode::OP_POSTFIX_INCREMENT);
+                    set_position_of(&operation);
                     consume_token(TokenType::TK_PLUS_PLUS);
-                    add_byte(Byte(OpCode::OP_POSTFIX_INCREMENT));
+                    add_byte(operation);
                 } else if (this->tokens->front().get_type() == TokenType::TK_MINUS_MINUS) {
+                    Byte operation(OpCode::OP_POSTFIX_DECREMENT);
+                    set_position_of(&operation);
                     consume_token(TokenType::TK_MINUS_MINUS);
-                    add_byte(Byte(OpCode::OP_POSTFIX_DECREMENT));
+                    add_byte(operation);
                 } else {
                     // Exit the loop
                     break;
@@ -484,16 +490,24 @@ class Parser {
                 }
                 // "++" factor
                 case TokenType::TK_PLUS_PLUS: {
+                    Byte operation(OpCode::OP_PREFIX_INCREMENT);
+                    set_position_of(&operation);
                     consume_token(TokenType::TK_PLUS_PLUS);
                     parse_factor();
-                    add_byte(Byte(OpCode::OP_PREFIX_INCREMENT));
+                    if (!this->found_error) {
+                        add_byte(operation);
+                    }
                     break;
                 }
                 // "--" factor
                 case TokenType::TK_MINUS_MINUS: {
+                    Byte operation(OpCode::OP_PREFIX_DECREMENT);
+                    set_position_of(&operation);
                     consume_token(TokenType::TK_MINUS_MINUS);
                     parse_factor();
-                    add_byte(Byte(OpCode::OP_PREFIX_DECREMENT));
+                    if (!this->found_error) {
+                        add_byte(operation);
+                    }
                     break;
                 }
                 default: {
@@ -548,6 +562,8 @@ class Parser {
             while (precedence_of(this->tokens->front().get_type()) >= min_precedence) {
                 const TokenType op = this->tokens->front().get_type();
                 const int precedence = precedence_of(op);
+                Byte operation(op_code_for(op));
+                set_position_of(&operation);
 
                 // Consume the next token
                 consume_token(op);
@@ -564,7 +580,7 @@ class Parser {
                 // assignment operator, in which case we allow it to associate right.
                 parse_expression(is_assignment_op(op) ? precedence : precedence + 1);
                 // Emit the operator Byte last (postfix).
-                add_byte(Byte(op_code_for(op)));
+                add_byte(operation);
             }
         }
 
@@ -580,12 +596,14 @@ class Parser {
             parse_identifier(OpCode::OP_DECLARE);
             if (this->tokens->front().get_type() == TokenType::TK_EQUAL) {
                 add_byte(Byte(OpCode::OP_IDENTIFIER, value));
+                Byte assignment(OpCode::OP_ASSIGN);
+                set_position_of(&assignment);
                 consume_token(TokenType::TK_EQUAL);
                 parse_expression();
                 if (this->found_error) {
                     return;
                 }
-                add_byte(Byte(OpCode::OP_ASSIGN));
+                add_byte(assignment);
                 add_byte(Byte(OpCode::OP_DISCARD));
             }
             consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);

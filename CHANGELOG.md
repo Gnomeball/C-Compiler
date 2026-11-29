@@ -32,6 +32,38 @@ Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
 
+#### 2026-11-29
+
+We now have semantic analysis, and variable resolution; declarations and assignments are checked, so this now fails;
+
+```c
+int main(void) {
+    a = 5;
+    int a;
+    return a;
+}
+```
+
+```shell
+Nymph → ~/D/C/P/C-Compiler $ ./compiler.py ./test/test.c
+Byte [Op: FUNCTION, Identifier: main]
+Byte [Op: ERROR, Error: Variable with label 'a' not yet declared]
+Byte [Op: IDENTIFIER, Value: a]
+Byte [Op: CONSTANT, Value: 5]
+Byte [Op: ASSIGN]
+Byte [Op: DISCARD]
+Byte [Op: DECLARE, Identifier: var.a.0]
+Byte [Op: IDENTIFIER, Value: var.a.0]
+Byte [Op: RETURN]
+Error | Variable with label 'a' not yet declared
+      |
+    2 |     a = 5;
+      |     ^
+1 errors found.
+```
+
+Next up, tacky ... always the scariest phase.
+
 #### 2026-11-28 (again)
 
 Chapter fives extra Credit stuff has been done, even though we can still only parse stuff.

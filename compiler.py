@@ -18,11 +18,12 @@ def setup_args():
     """
     parser.add_argument('file', help='The input file')
 
-    parser.add_argument('--lex',      help='Stop after lexing the input file',     action='store_true')
-    parser.add_argument('--parse',    help='Stop after Parsing the input file',    action='store_true')
-    parser.add_argument('--tacky',    help='Stop after Tackifying the input file', action='store_true')
-    parser.add_argument('--assemble', help='Stop after Assembling the input file', action='store_true')
-    parser.add_argument('--codegen',  help='Stop after Compiling the input file',  action='store_true')
+    parser.add_argument('--lex',      help='Stop after lexing the input file',                 action='store_true')
+    parser.add_argument('--parse',    help='Stop after Parsing the input file',                action='store_true')
+    parser.add_argument('--validate', help='Stop after Semantically Analysing the input file', action='store_true')
+    parser.add_argument('--tacky',    help='Stop after Tackifying the input file',             action='store_true')
+    parser.add_argument('--assemble', help='Stop after Assembling the input file',             action='store_true')
+    parser.add_argument('--codegen',  help='Stop after Compiling the input file',              action='store_true')
 
     parser.add_argument('--keep-assembly', help='Don\'t delete the assembly file after compilation', action='store_true')
 
@@ -128,7 +129,7 @@ def main():
         return 1
 
     # define our stages, and determine if we are stopping
-    stage_flags = (args.lex, args.parse, args.tacky, args.assemble, args.codegen)
+    stage_flags = (args.lex, args.parse, args.validate, args.tacky, args.assemble, args.codegen)
     stop = any(stage_flags)
     stage = next(
         (index for index, enabled in enumerate(stage_flags, start=1) if enabled),

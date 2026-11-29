@@ -36,13 +36,13 @@ To run this you use the following;
 ./compiler.py <stage> <file>
 ```
 
-Where `stage` is one of `--lex`, `--parse`, `--tacky`, `--codegen`, or `--assemble`, and `file` is a path to a C source file containing code that is adequately descried by the current [grammar](grammar/grammar.bnf).  In addition to these, you can run the compiler driver with the `--keep-assembly` flag to keep the generated assembly file.
+Where `stage` is one of `--lex`, `--parse`, `--validate`, `--tacky`, `--codegen`, or `--assemble`, and `file` is a path to a C source file containing code that is adequately descried by the current [grammar](grammar/grammar.bnf).  In addition to these, you can run the compiler driver with the `--keep-assembly` flag to keep the generated assembly file.
 
 ## GitHub Actions tests
 
 [![C/C++ CI](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml/badge.svg?branch=chapter-four)](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml)
 
-The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and currently runs everything up to Chapter 5's parsing tests, including Extra Credit.
+The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and currently runs everything up to Chapter 5's validation tests, including Extra Credit.
 
 ## Documentation
 
