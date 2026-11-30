@@ -119,7 +119,9 @@ class ErrorHandler {
                 return;
             }
 
-            const std::string contents{std::istreambuf_iterator(this->file), std::istreambuf_iterator<char>()};
+            const std::string contents{
+                std::istreambuf_iterator<char>(this->file),
+                std::istreambuf_iterator<char>()};
             size_t line_start = 0;
             while (line_start <= contents.size()) {
                 const size_t line_end = contents.find('\n', line_start);
