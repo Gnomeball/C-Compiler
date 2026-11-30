@@ -4,17 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ### In progress
 
-Chapter Five;
+Chapter Six;
 
 - [x] Tokenising
-- [x] Parsing
+- [ ] Parsing
 - [ ] Tackifying
 - [ ] Code Generation
+- [ ] Extra Credit
 
-Extra Credit;
+Chapter Seven;
 
 - [x] Tokenising
-- [x] Parsing
+- [ ] Parsing
 - [ ] Tackifying
 - [ ] Code Generation
 
@@ -31,6 +32,21 @@ Done! (now I just have to maintain it)
 Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
+
+#### 2026-30-11
+
+Chapter 6 only adding singular statement if statements wasn't really entirely to my liking, especially as you then add compound statements to them in chapter 7, so I've decided I shall be attacking them together.  With that said, and a tokeniser that's already way too overbuilt, grammar rules have been updated to support both chapters 6 and 7.
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 7 --stage lex --extra-credit --verbose
+..........................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 298 tests in 17.471s
+
+OK
+```
+
+Work may or may not continue during this year's AoC, idk yet.
 
 #### Chapter Five Complete - 2026-11-30
 
