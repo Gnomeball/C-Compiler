@@ -14,6 +14,7 @@
 #include "lib/compiler.hpp"
 #include "lib/error-handler.hpp"
 #include "lib/parser.hpp"
+#include "lib/semantic-analysis.hpp"
 #include "lib/tackify.hpp"
 #include "lib/tokeniser.hpp"
 
@@ -32,7 +33,7 @@ static void usage() {
               <<   "" << std::endl
               <<   "optional:" << std::endl
               << R"(  stage       when should the compiler stop, only used if stop is specified as "True";)" << std::endl
-              <<   "              possible values are 1 (lex), 2 (parse), 3 (tacky), 4 (assemble), and 5 (codegen, default);" << std::endl
+              <<   "              possible values are 1 (lex), 2 (parse), 3 (validate), 4 (tacky), 5 (assemble), and 6 (codegen, default);" << std::endl
               << R"(              if stop is set to "False" then this value is ignored)" << std::endl;
     exit(2);
 }
@@ -41,7 +42,8 @@ static void usage() {
 
 int tokenise(const std::string &input_file, std::list<Token> &tokens, ErrorHandler &error_handler);
 int parse(std::list<Token> &tokens, std::list<Byte> &bytes, ErrorHandler &error_handler);
-int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky/*, ErrorHandler &error_handler*/);
+int validate(std::list<Byte> &bytes, ErrorHandler &error_handler);
+int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky, ErrorHandler &error_handler);
 int assemble(std::list<Tacky> &tacky, std::list<Assembly> &assembly);
 int generate(std::list<Assembly> &assembly, const std::string &input_file);
 
@@ -52,7 +54,7 @@ int generate(std::list<Assembly> &assembly, const std::string &input_file);
  *
  * The stages are tokenisation, parsing, tackification, assembly lowering and
  * code generation. A stop value of "True" selects the last stage to run;
- * the optional stage defaults to 5. "False" runs all stages and ignores the
+ * the optional stage defaults to 6. "False" runs all stages and ignores the
  * optional stage argument. Processing stops immediately on a stage error.
  *
  * \param argc Number of command-line arguments, including the program name
@@ -70,7 +72,7 @@ int main(int argc, char *argv[]) {
     // Grab command line arguments
     const std::string input_file = argv[1]; // string
     const std::string stop = argv[2]; // bool string
-    int stage = 5; // int
+    int stage = 6; // int
     if ("True" != stop && "False" != stop) {
         std::cerr << "Error: Value of <stop> is malformed" << std::endl;
         return 3;
@@ -91,7 +93,7 @@ int main(int argc, char *argv[]) {
 
     // std::cout << input_file << stop << stage << std::endl;
 
-    if (stage < 1 || stage > 5) {
+    if (stage < 1 || stage > 6) {
         // value given for the stage is malformed, return an error
         std::cerr << "Error: Value of <stage> is malformed" << std::endl;
         return 3;
@@ -116,7 +118,7 @@ int main(int argc, char *argv[]) {
 
     std::list<Byte> bytes;
 
-    // If the value in stage == 2, we will lex, and parse
+    // If the value in stage == 2, we will tokenise, and parse
     if (stage >= 2) {
         error = parse(tokens, bytes, error_handler);
     }
@@ -125,11 +127,20 @@ int main(int argc, char *argv[]) {
         return error;
     }
 
+    // If the value in stage == 3, we will tokenise, parse, and validate
+    if (stage >= 3) {
+        error = validate(bytes, error_handler);
+    }
+
+    if (error != 0) {
+        return error;
+    }
+
     std::list<Tacky> tacky;
 
-    // If the value in stage == 3, we will lex, parse, and tacky
-    if (stage >= 3) {
-        error = tackify(bytes, tacky);
+    // If the value in stage == 4, we will tokenise, parse, validate, and tacky
+    if (stage >= 4) {
+        error = tackify(bytes, tacky, error_handler);
     }
 
     if (error != 0) {
@@ -138,8 +149,8 @@ int main(int argc, char *argv[]) {
 
     std::list<Assembly> assembly;
 
-    // If the value in stage == 4, we will lex, parse, tacky, and assemble
-    if (stage >= 4) {
+    // If the value in stage == 5, we will tokenise, parse, validate, tacky, and assemble
+    if (stage >= 5) {
         error = assemble(tacky, assembly);
     }
 
@@ -147,8 +158,8 @@ int main(int argc, char *argv[]) {
         return error;
     }
 
-    // If the value in stage == 5, we will lex, parse, tacky, assemble, and codegen
-    if (stage >= 5) {
+    // If the value in stage == 6, we will tokenise, parse, validate, tacky, assemble, and codegen
+    if (stage >= 6) {
         error = generate(assembly, input_file);
     }
 
@@ -236,6 +247,41 @@ int parse(std::list<Token> &tokens, std::list<Byte> &bytes, ErrorHandler &error_
 }
 
 /**
+ * \brief Runs semantical analysis over the parsed bytecode.
+ *
+ * @param bytes The parsed bytecode to analyse.
+ * @param error_handler The error handler to add errors to.
+ *
+ * @return 0 on success, 1 on a semantic analysis error.
+ */
+int validate(std::list<Byte> &bytes, ErrorHandler &error_handler) {
+    SemanticAnalysis analysis(&bytes);
+    analysis.run(true);
+    bytes = analysis.get_analysed_bytes();
+
+#ifdef DEBUG_PRINT_ANALYSED_BYTES
+    for (const Byte& b: bytes) {
+        std::cout << b.to_string() << std::endl;
+    }
+#endif
+
+    // Check for errors, printing and returning if so
+    if (analysis.found_errors()) {
+        std::list<Error> errors;
+        for (const Byte &byte : bytes) {
+            if (byte.get_op() == OpCode::OP_ERROR) {
+                errors.emplace_back(byte);
+            }
+        }
+        error_handler.add_errors(errors);
+        error_handler.print_errors();
+
+        return 1;
+    }
+    return 0;
+}
+
+/**
  * \brief Lower bytecode into Tacky instructions.
  *
  * Consumes bytes and replaces tacky with the tackifier's output, which may be
@@ -243,10 +289,11 @@ int parse(std::list<Token> &tokens, std::list<Byte> &bytes, ErrorHandler &error_
  *
  * \param bytes Input bytecode list, consumed by the tackifier
  * \param tacky Output Tacky list
+ * \param error_handler Handler for tackifier diagnostics
  *
  * \return 0 on success, 1 on a tackifier error
  */
-int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky/*, ErrorHandler &error_handler*/) {
+int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky, ErrorHandler &error_handler) {
     // Tacky
     Tackify tackify(&bytes);
 
@@ -260,6 +307,8 @@ int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky/*, ErrorHandler &err
 
     // check for error, return if so
     if (tackify.had_error()) {
+        error_handler.add_errors(tackify.get_errors());
+        error_handler.print_errors();
         return 1;
     }
 

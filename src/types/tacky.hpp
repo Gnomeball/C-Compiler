@@ -217,8 +217,8 @@ class Tacky {
                 case TackyOp::TACKY_BW_AND:
                 case TackyOp::TACKY_BW_OR:
                 case TackyOp::TACKY_BW_XOR:
-                case TackyOp::TACKY_LEFT_SHIFT:
-                case TackyOp::TACKY_RIGHT_SHIFT:
+                case TackyOp::TACKY_BW_LEFT_SHIFT:
+                case TackyOp::TACKY_BW_RIGHT_SHIFT:
                 case TackyOp::TACKY_EQUAL:
                 case TackyOp::TACKY_NOT_EQUAL:
                 case TackyOp::TACKY_LESS_THAN:

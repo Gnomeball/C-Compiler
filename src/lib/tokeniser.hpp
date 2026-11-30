@@ -380,7 +380,7 @@ class Tokeniser {
          */
         Token find_next_token() {
             // Start by getting the first useful character
-            int next = this->skip_until_useful();
+            const int next = this->skip_until_useful();
 
             if (EOF == next) {
                 return {Token(TokenType::TK_EOF, "", this->current_line_number, this->current_char_position, 0)};
@@ -396,9 +396,14 @@ class Tokeniser {
                 case ')': return this->record_token_span(Token(TokenType::TK_CLOSE_PARENTHESIS), token_line, token_start);
                 case '{': return this->record_token_span(Token(TokenType::TK_OPEN_BRACE), token_line, token_start);
                 case '}': return this->record_token_span(Token(TokenType::TK_CLOSE_BRACE), token_line, token_start);
+                case '[': return this->record_token_span(Token(TokenType::TK_OPEN_BRACKET), token_line, token_start);
+                case ']': return this->record_token_span(Token(TokenType::TK_CLOSE_BRACKET), token_line, token_start);
                 case '?': return this->record_token_span(Token(TokenType::TK_QUESTION), token_line, token_start);
                 case ':': return this->record_token_span(Token(TokenType::TK_COLON), token_line, token_start);
                 case ',': return this->record_token_span(Token(TokenType::TK_COMMA), token_line, token_start);
+                case '.': return this->record_token_span(Token(TokenType::TK_DOT), token_line, token_start);
+                case '\'': return this->record_token_span(Token(TokenType::TK_APOSTROPHE), token_line, token_start);
+                case '"': return this->record_token_span(Token(TokenType::TK_DOUBLE_QUOTE), token_line, token_start);
                 case ';': return this->record_token_span(Token(TokenType::TK_SEMI_COLON), token_line, token_start);
 
                 case '+': return this->record_token_span(attempt_to_match('+', TokenType::TK_PLUS_PLUS, '=', TokenType::TK_PLUS_EQUAL, TokenType::TK_PLUS), token_line, token_start);

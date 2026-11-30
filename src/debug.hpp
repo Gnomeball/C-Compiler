@@ -7,8 +7,10 @@
  */
 
 /*
-    Un-comment any particular directive to recieve that output
-*/
+ * Un-comment any particular directive to receive that output
+ */
+
+#pragma once
 
 /**
  * \brief Prints out each Token as it is Tokenised
@@ -87,6 +89,26 @@
 // #define DEBUG_PRINT_BYTES
 
 /**
+ * \brief Prints out Semantically Analysed Bytes as they are Analysed
+ */
+// #define DEBUG_SEMANTIC_ANALYSIS
+
+/**
+ * \brief Prints out the list of analysed Bytes after they have been Semantically Analysed
+ *
+ * Byte [Op: FUNCTION, Identifier: main]
+ * Byte [Op: ERROR, Error: Variable with label 'a' not yet declared]
+ * Byte [Op: IDENTIFIER, Value: a]
+ * Byte [Op: CONSTANT, Value: 5]
+ * Byte [Op: ASSIGN]
+ * Byte [Op: DISCARD]
+ * Byte [Op: DECLARE, Identifier: var.0]
+ * Byte [Op: IDENTIFIER, Value: var.0]
+ * Byte [Op: RETURN]
+ */
+// #define DEBUG_PRINT_ANALYSED_BYTES
+
+/**
  * \brief Prints out each Tacky as it is Tackified
  *
  *  === Beginning Tackify ===
@@ -125,7 +147,7 @@
  * Assembly [Ins: MOV, src: 8, dest: eax]
  * Assembly [Ins: RET]
  */
-#define DEBUG_PRINT_ASSEMBLY
+// #define DEBUG_PRINT_ASSEMBLY
 
 /**
  * \brief Prints out the path of any created assembly file prior to it's creation

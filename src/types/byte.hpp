@@ -34,7 +34,7 @@ class Byte {
         /**
          * \brief The value this Byte carries
          */
-        const std::string value;
+        std::string value;
 
         /**
          * \brief If this Byte is an error, this will be the reason
@@ -81,7 +81,7 @@ class Byte {
          *
          * \param op Which OpCode this Byte carries
          */
-        explicit Byte(const OpCode op)
+        Byte(const OpCode op)
         : op{ op } {}
 
         /**
@@ -126,6 +126,15 @@ class Byte {
          */
         std::string get_value() const {
             return this->value;
+        }
+
+        /**
+         * \brief Set the value of this Byte
+         *
+         * \param value The value of the Byte
+         */
+        void set_value(std::string value) {
+            this->value = std::move(value);
         }
 
         /**
@@ -200,12 +209,22 @@ class Byte {
         std::string to_string() const {
             std::string out = "Byte [Op: " + op_code_string.at(this->op);
 
-            if (this->op == OpCode::OP_FUNCTION) {
-                out += ", Identifier: " + this->value;
-            } else if (this->op == OpCode::OP_CONSTANT) {
-                out += ", Value: " + this->value;
-            } else if (this->op == OpCode::OP_ERROR) {
-                out += ", Error: " + this->value;
+            switch (this->op) {
+                case OpCode::OP_IDENTIFIER:
+                case OpCode::OP_CONSTANT:
+                    out += ", Value: " + this->value;
+                    break;
+                case OpCode::OP_RETURN:
+                    break;
+                case OpCode::OP_DECLARE:
+                case OpCode::OP_FUNCTION:
+                    out += ", Identifier: " + this->value;
+                    break;
+                case OpCode::OP_ERROR:
+                    out += ", Error: " + this->value;
+                    break;
+                default:
+                    break;
             }
 
             return out + "]";

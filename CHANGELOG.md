@@ -4,18 +4,27 @@ All notable changes to this project will be documented in this file.
 
 ### In progress
 
-Chapter Four;
+Chapter Five;
 
+- [x] Tokenising
 - [x] Parsing
-- [x] Tackifying
-- [x] Code Generation
-- [ ] Clean up the codebase some more
+- [ ] Tackifying
+- [ ] Code Generation
+
+Extra Credit;
+
+- [x] Tokenising
+- [x] Parsing
+- [ ] Tackifying
+- [ ] Code Generation
+
+### Stretch Goals
 
 Stretch Goals, listed in order of how achievable I think they might be:
 
-- [ ] Proper Error Handling, perhaps not quite to the level of clang, but at the very least something that gives an indication of where, and what, the error(s) might be.
+- [x] Proper Error Handling, perhaps not quite to the level of clang, but at the very least something that gives an indication of where, and what, the error(s) might be.
 
-Done for the Tokeniser and the Parser, probably not going to be extended into the Tacky phase due to semantic analysis happening soon.
+Done! (now I just have to maintain it)
 
 - [ ] Literate Commenting, not quite to the extent that Knuth envisioned, but commenting that at least tries to maximise human readability even for those unfamiliar with programming language syntax.
 
@@ -23,7 +32,89 @@ Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
 
+#### Chapter Five Complete - 2026-11-30
+
+Chapter Five's full test suite now passes.
+
+Seems the book wasn't lying about not needing too many updates to the Tacky phase in this chapter, most of it was fairly straightforward.
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 5 --extra-credit --verbose
+...........................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 203 tests in 16.734s
+
+OK
+
+```
+
+Additionally, the error-handler now covers the Tackifier, and all of its possible errors now have defined types and messages - yay, that's a stretch goal done!
+
+... and just in time for this year's Advent of Code!
+
+#### 2026-11-29
+
+We now have semantic analysis, and variable resolution; declarations and assignments are checked, so this now fails;
+
+```c
+int main(void) {
+    a = 5;
+    int a;
+    return a;
+}
+```
+
+```shell
+Nymph → ~/D/C/P/C-Compiler $ ./compiler.py ./test/test.c
+Byte [Op: FUNCTION, Identifier: main]
+Byte [Op: ERROR, Error: Variable with label 'a' not yet declared]
+Byte [Op: IDENTIFIER, Value: a]
+Byte [Op: CONSTANT, Value: 5]
+Byte [Op: ASSIGN]
+Byte [Op: DISCARD]
+Byte [Op: DECLARE, Identifier: var.a.0]
+Byte [Op: IDENTIFIER, Value: var.a.0]
+Byte [Op: RETURN]
+Error | Variable with label 'a' not yet declared
+      |
+    2 |     a = 5;
+      |     ^
+1 errors found.
+```
+
+Next up, tacky ... always the scariest phase.
+
+#### 2026-11-28 (again)
+
+Chapter fives extra Credit stuff has been done, even though we can still only parse stuff.
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 5 --stage parse --extra-credit --verbose
+...........................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 203 tests in 11.866s
+
+OK
+```
+
+Not too difficult, though for reasons of sanity I decided to split the increment and decrement operators into both prefix and postfix versions, just to make the parsing a little bit easier to understand.  Both the grammar and parser have again been updated with even more rules and functions to accommodate these.
+
 #### 2026-11-28
+
+That wasn't as tricky as I thought it might be; the grammar has been extended, and with it with have new op-codes and a slightly different parser arrangement to align with it - gone is `parse_return` and in its place we have `parse_statement` and `parse_declaration`, etc.  
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 5 --stage parse --verbose
+...................................................................................................................................................
+----------------------------------------------------------------------
+Ran 147 tests in 8.508s
+
+OK
+```
+
+Documentation has also been updated to match.
+
+### Chapter Four Complete - 2026-11-28
 
 Technically "tomorrow" I guess, but uhh, extending the error handler to the parser wasn't too bad, and actually quite a small job.  Bytes now carry a length, and can print out their diagnostics nicely.
 

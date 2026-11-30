@@ -1,6 +1,6 @@
 # A Very Gnomish C Compiler
 
-A C Compiler I'm working on whilst making my way through Nora Sandler's 'Writing a C Compiler' book (https://nostarch.com/writing-c-compiler).  Current progress is listed in the [changelog](CHANGELOG.md), but put succinctly everything up to Chapter Four, and it's Extra Credit is complete, and Chapter Five is currently in progress.
+A C Compiler I'm working on whilst making my way through Nora Sandler's 'Writing a C Compiler' book (https://nostarch.com/writing-c-compiler).  Current progress is listed in the [changelog](CHANGELOG.md), but put succinctly everything up to Chapter Five, and it's Extra Credit is complete.
 
 The only notable change I have made from the intended design implementation outlined in the book is that, instead of populating an AST during my parse, I am electing to reduce down to a Bytecode representation.  I am not sure how this will work out when I get into the serious chapters, but that's what the learning adventure is all about.
 
@@ -36,13 +36,13 @@ To run this you use the following;
 ./compiler.py <stage> <file>
 ```
 
-Where `stage` is one of `--lex`, `--parse`, `--tacky`, `--codegen`, or `--assemble`, and `file` is a path to a C source file containing code that is adequately descried by the current [grammar](grammar/grammar.bnf).  In addition to these, you can run the compiler driver with the `--keep-assembly` flag to keep the generated assembly file.
+Where `stage` is one of `--lex`, `--parse`, `--validate`, `--tacky`, `--codegen`, or `--assemble`, and `file` is a path to a C source file containing code that is adequately descried by the current [grammar](grammar/grammar.bnf).  In addition to these, you can run the compiler driver with the `--keep-assembly` flag to keep the generated assembly file.
 
 ## GitHub Actions tests
 
-[![C/C++ CI](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml/badge.svg?branch=chapter-four)](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml)
+[![C/C++ CI](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml/badge.svg?branch=master)](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml)
 
-The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and runs everything up to Chapter 4's tests, including Extra Credit.
+The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and currently runs everything up to Chapter 5's tests, including Extra Credit.
 
 ## Documentation
 

@@ -26,10 +26,17 @@ enum class TokenType : int {
     TK_OPEN_BRACE,  //!< {
     TK_CLOSE_BRACE, //!< }
 
+    TK_OPEN_BRACKET,  //!< [
+    TK_CLOSE_BRACKET, //!< ]
+
     TK_QUESTION, //!< ?
     TK_COLON,    //!< :
 
     TK_COMMA, //!< ,
+    TK_DOT,   //!< .
+
+    TK_APOSTROPHE,   //!< '
+    TK_DOUBLE_QUOTE, //!< "
 
     TK_SEMI_COLON, //!< ;
 
@@ -133,10 +140,17 @@ const std::map<TokenType, std::string> token_string_values = {
     { TokenType::TK_OPEN_BRACE, "TK_OPEN_BRACE" },   //!< {
     { TokenType::TK_CLOSE_BRACE, "TK_CLOSE_BRACE" }, //!< }
 
+    { TokenType::TK_OPEN_BRACKET, "TK_OPEN_BRACKET" },   //!< [
+    { TokenType::TK_CLOSE_BRACKET, "TK_CLOSE_BRACKET" }, //!< ]
+
     { TokenType::TK_QUESTION, "TK_QUESTION" }, //!< ?
     { TokenType::TK_COLON, "TK_COLON" },       //!< :
 
-    { TokenType::TK_COMMA, "TK_SEMI_COMMA" }, //!< ,
+    { TokenType::TK_COMMA, "TK_COMMA" }, //!< ,
+    { TokenType::TK_DOT, "TK_DOT" },     //!< .
+
+    { TokenType::TK_APOSTROPHE, "TK_APOSTROPHE" },     //!< '
+    { TokenType::TK_DOUBLE_QUOTE, "TK_DOUBLE_QUOTE" }, //!< "
 
     { TokenType::TK_SEMI_COLON, "TK_SEMI_COLON" }, //!< ;
 

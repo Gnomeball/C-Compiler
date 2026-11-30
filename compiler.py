@@ -4,6 +4,7 @@ import argparse
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 parser = argparse.ArgumentParser(prog='compiler')
@@ -17,11 +18,12 @@ def setup_args():
     """
     parser.add_argument('file', help='The input file')
 
-    parser.add_argument('--lex',      help='Stop after lexing the input file',     action='store_true')
-    parser.add_argument('--parse',    help='Stop after Parsing the input file',    action='store_true')
-    parser.add_argument('--tacky',    help='Stop after Tackifying the input file', action='store_true')
-    parser.add_argument('--assemble', help='Stop after Assembling the input file', action='store_true')
-    parser.add_argument('--codegen',  help='Stop after Compiling the input file',  action='store_true')
+    parser.add_argument('--lex',      help='Stop after lexing the input file',                 action='store_true')
+    parser.add_argument('--parse',    help='Stop after Parsing the input file',                action='store_true')
+    parser.add_argument('--validate', help='Stop after Semantically Analysing the input file', action='store_true')
+    parser.add_argument('--tacky',    help='Stop after Tackifying the input file',             action='store_true')
+    parser.add_argument('--assemble', help='Stop after Assembling the input file',             action='store_true')
+    parser.add_argument('--codegen',  help='Stop after Compiling the input file',              action='store_true')
 
     parser.add_argument('--keep-assembly', help='Don\'t delete the assembly file after compilation', action='store_true')
 
@@ -87,6 +89,21 @@ def do_assemble(source_file: Path, keep_assembly: bool) -> int:
     executable_file = source_file.with_suffix("")
     flags = ["-arch", "x86_64"] if sys.platform == "darwin" else []
     ret = subprocess.run(["clang", *flags, "-x", "assembler", str(assembly_file), "-o", str(executable_file)])
+
+    # # Works on Arch / Manjaro Linux, and is kind of cool if you don't want to invoke clang twice
+    # # Assemble and Link the file
+    # with tempfile.TemporaryDirectory() as tmp:
+    #     object_file = Path(tmp) / "output.o"
+    #     ret = subprocess.run(["as", "--64", str(assembly_file), "-o", str(object_file)])
+    #     if ret.returncode == 0:
+    #         lib = Path("/usr/lib")
+    #         ret = subprocess.run([
+    #             "ld", "-o", str(executable_file),
+    #             "-dynamic-linker", "/lib64/ld-linux-x86-64.so.2",
+    #             str(lib / "crt1.o"), str(lib / "crti.o"),
+    #             str(object_file), "-L" + str(lib), "-lc", str(lib / "crtn.o"),
+    #         ])
+
     # remove the assembly file
     if not keep_assembly and assembly_file.exists():
         assembly_file.unlink()
@@ -112,7 +129,7 @@ def main():
         return 1
 
     # define our stages, and determine if we are stopping
-    stage_flags = (args.lex, args.parse, args.tacky, args.assemble, args.codegen)
+    stage_flags = (args.lex, args.parse, args.validate, args.tacky, args.assemble, args.codegen)
     stop = any(stage_flags)
     stage = next(
         (index for index, enabled in enumerate(stage_flags, start=1) if enabled),

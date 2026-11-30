@@ -44,6 +44,11 @@ class Error {
          */
         const int length;
 
+        /**
+         * \brief The message associated with this Error
+         */
+        std::string message;
+
     public:
 
         // Constructors
@@ -54,7 +59,8 @@ class Error {
          * \param token The Token object to be converted into an Error
          */
         explicit Error(const Token& token)
-        : reason{ token.get_reason() }, line{ token.get_line() }, start_pos{ token.get_position() }, length{ token.get_length() } {}
+        : reason{ token.get_reason() }, line{ token.get_line() },
+          start_pos{ token.get_position() }, length{ token.get_length() } {}
 
         /**
          * \brief Copy a Byte's reason, line and position.
@@ -62,7 +68,8 @@ class Error {
          * \param byte The Byte object to be converted into an Error
          */
         explicit Error(const Byte& byte)
-        : reason{ byte.get_reason() }, line{ byte.get_line() }, start_pos{ byte.get_position() }, length{ byte.get_length() } {}
+        : reason{ byte.get_reason() }, line{ byte.get_line() },
+          start_pos{ byte.get_position() }, length{ byte.get_length() }, message{ byte.get_value() } {}
 
         // Accessors
 
@@ -100,6 +107,15 @@ class Error {
          */
         int get_length() const {
             return this->length;
+        }
+
+        /**
+         * \brief Get the message associated with this Error
+         *
+         * @return std::string the message associated with this Error
+         */
+        std::string get_message() const {
+            return this->message;
         }
 
         // Helpers

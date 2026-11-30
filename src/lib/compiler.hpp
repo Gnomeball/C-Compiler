@@ -175,12 +175,12 @@ class Compiler {
                 add_assembly(Assembly(Instruction::ASM_MOVL, src_b, src_b_type, "%r10d", VariableType::REG));
                 // then call idiv on r10d, eax
                 add_assembly(Assembly(Instruction::ASM_IDIV, "%r10d", VariableType::REG));
-            } else if (op == TackyOp::TACKY_LEFT_SHIFT || op == TackyOp::TACKY_RIGHT_SHIFT) {
+            } else if (op == TackyOp::TACKY_BW_LEFT_SHIFT || op == TackyOp::TACKY_BW_RIGHT_SHIFT) {
                 // left hand into eax - already done outside the loop, though idk if that's the correct way to do it yet
                 // right hand into ecx
                 add_assembly(Assembly(Instruction::ASM_MOVL, src_b, src_b_type, "%ecx", VariableType::REG));
                 // then call sal/r on cl, eax
-                add_assembly(Assembly(op == TackyOp::TACKY_LEFT_SHIFT ? Instruction::ASM_SAL : Instruction::ASM_SAR,
+                add_assembly(Assembly(op == TackyOp::TACKY_BW_LEFT_SHIFT ? Instruction::ASM_SAL : Instruction::ASM_SAR,
                     "%cl", VariableType::REG, "%eax", VariableType::REG));
             } else if (op == TackyOp::TACKY_EQUAL        || op == TackyOp::TACKY_NOT_EQUAL       ||
                        op == TackyOp::TACKY_LESS_THAN    || op == TackyOp::TACKY_LESS_THAN_EQUAL ||
@@ -240,7 +240,7 @@ class Compiler {
                 return;
             }
             consume_tacky(TackyOp::TACKY_FUNCTION);
-            while (!this->tacky->empty() && this->tacky->front().get_op() != TackyOp::TACKY_RETURN) {
+            while (!this->tacky->empty()) {
                 switch (this->tacky->front().get_op()) {
                     case TackyOp::TACKY_COMPLEMENT:
                     case TackyOp::TACKY_NEGATE:
@@ -253,8 +253,8 @@ class Compiler {
                     case TackyOp::TACKY_BW_AND:
                     case TackyOp::TACKY_BW_OR:
                     case TackyOp::TACKY_BW_XOR:
-                    case TackyOp::TACKY_LEFT_SHIFT:
-                    case TackyOp::TACKY_RIGHT_SHIFT:
+                    case TackyOp::TACKY_BW_LEFT_SHIFT:
+                    case TackyOp::TACKY_BW_RIGHT_SHIFT:
                     case TackyOp::TACKY_EQUAL:
                     case TackyOp::TACKY_NOT_EQUAL:
                     case TackyOp::TACKY_LESS_THAN:
@@ -322,11 +322,12 @@ class Compiler {
                         consume_tacky(op);
                         break;
                     }
+                    case TackyOp::TACKY_RETURN:
+                        assemble_return();
+                        break;
                     default: this->found_error = true; return;
                 }
             }
-            if (this->tacky->empty()) { this->found_error = true; return; }
-            assemble_return();
         }
 
         /**

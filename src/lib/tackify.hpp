@@ -13,7 +13,9 @@
 #include <string>
 #include <vector>
 
+#include "../enums/error-type.hpp"
 #include "../types/byte.hpp"
+#include "../types/error.hpp"
 #include "../types/tacky.hpp"
 
 #ifdef DEBUG_TACKY
@@ -48,6 +50,11 @@ class Tackify {
          * \brief Set to true upon finding an error.
          */
         bool found_error = false;
+
+        /**
+         * \brief A list of any Errors found
+         */
+        std::list<Error> errors;
 
         /**
          * \brief Struct defining the outline of an operand.
@@ -94,16 +101,14 @@ class Tackify {
          * \brief Consume the front Byte if its opcode matches.
          *
          * \param expected The expected OpCode
-         * \param message Message placed in the TACKY_ERROR destination on failure.
+         * \param reason Diagnostic reason used if the Byte does not match.
          *
          * A null or empty input, or a mismatch, appends TACKY_ERROR and sets
          * found_error without consuming a Byte.
          */
-        void consume_byte(const OpCode expected, const std::string& message = "") {
+        void consume_byte(const OpCode expected, const ErrorType reason = ErrorType::ET_TACKY_BYTE_MISMATCH) {
             if (!bytes || bytes->empty() || bytes->front().get_op() != expected) {
-                // error
-                this->tacky.emplace_back(TackyOp::TACKY_ERROR, "empty", VariableType::IMM, message, VariableType::IMM);
-                this->found_error = true;
+                error(reason);
             } else {
                 // consume the byte
                 this->bytes->pop_front();
@@ -122,6 +127,26 @@ class Tackify {
             std::cout << "Found : " << tacky_op_string.at(tacky.get_op()) << std::endl;
 #endif
             this->tacky.push_back(tacky);
+        }
+
+        /**
+         * \brief Append a TACKY_ERROR and set the error flag.
+         *
+         * @param reason The diagnostic reason to add.
+         */
+        void error(const ErrorType reason) {
+            const std::string message = error_type_string(reason);
+            auto temp = Byte(OpCode::OP_ERROR, message, reason);
+            // If we have an input byte, set the position of the error
+            if (this->bytes && !this->bytes->empty()) {
+                const Byte b = this->bytes->front();
+                temp.set_byte_position(b.get_line(), b.get_position(), b.get_length());
+            }
+            // And push it back
+            this->errors.emplace_back(temp);
+            // Then also add the tacky error too
+            add_tacky(Tacky(TackyOp::TACKY_ERROR, "empty", VariableType::IMM, message, VariableType::IMM));
+            this->found_error = true;
         }
 
         /**
@@ -145,7 +170,7 @@ class Tackify {
          */
         void tacky_unary() {
             if (this->operands.empty()) {
-                error("Unary operator requires an operand");
+                error(ErrorType::ET_TACKY_UNARY_OPERAND_REQUIRED);
                 return;
             }
             const OpCode op = this->bytes->front().get_op();
@@ -163,9 +188,74 @@ class Tackify {
                 case OpCode::OP_NOT:
                     add_tacky(Tacky(TackyOp::TACKY_NOT,operand.value, operand.type, dest, VariableType::TMP));
                     break;
-                default: error("Unknown operator");
+                default:
+                    error(ErrorType::ET_TACKY_UNKNOWN_UNARY_OPERATOR);
+                    return;
             }
             this->operands.push_back({dest, VariableType::TMP});
+            consume_byte(op);
+        }
+
+        void tacky_update(OpCode op) {
+            if (this->operands.empty()) {
+                error(ErrorType::ET_TACKY_UNARY_OPERAND_REQUIRED);
+                return;
+            }
+            switch (op) {
+                case OpCode::OP_PREFIX_DECREMENT:
+                case OpCode::OP_PREFIX_INCREMENT: {
+                    // Pop variable
+                    const Operand variable = this->operands.back();
+                    this->operands.pop_back();
+
+                    const std::string new_value = "tmp." + std::to_string(this->value_counter++);
+
+                    add_tacky(Tacky(tacky_op_for(op),
+                        variable.value, variable.type,
+                        "$1", VariableType::IMM,
+                        new_value, VariableType::TMP));
+
+                    add_tacky(Tacky(TackyOp::TACKY_COPY,
+                        new_value, VariableType::TMP,
+                        variable.value, variable.type));
+
+                    // Push back the result of the expression
+                    this->operands.push_back({new_value, VariableType::TMP});
+
+                    break;
+                }
+                case OpCode::OP_POSTFIX_DECREMENT:
+                case OpCode::OP_POSTFIX_INCREMENT: {
+                    // Pop variable
+                    const Operand variable = this->operands.back();
+                    this->operands.pop_back();
+
+                    const std::string old_value = "tmp." + std::to_string(this->value_counter++);
+                    const std::string new_value = "tmp." + std::to_string(this->value_counter++);
+
+                    add_tacky(Tacky(TackyOp::TACKY_COPY,
+                    variable.value, variable.type,
+                    old_value, VariableType::TMP));
+
+                    add_tacky(Tacky(tacky_op_for(op),
+                    variable.value, variable.type,
+                    "$1", VariableType::IMM,
+                    new_value, VariableType::TMP));
+
+                    add_tacky(Tacky(TackyOp::TACKY_COPY,
+                    new_value, VariableType::TMP,
+                    variable.value, variable.type));
+
+                    // Push back the result of the expression
+                    this->operands.push_back({old_value, VariableType::TMP});
+
+                    break;
+                }
+                default:
+                    error(ErrorType::ET_TACKY_UNEXPECTED_UPDATE_OPERATOR);
+                    return;
+            }
+            // Consume the byte
             consume_byte(op);
         }
 
@@ -178,7 +268,7 @@ class Tackify {
          */
         void tacky_binary() {
             if (this->operands.size() < 2) {
-                error("Binary operator requires two operands");
+                error(ErrorType::ET_TACKY_BINARY_OPERANDS_REQUIRED);
                 return;
             }
             const OpCode op = this->bytes->front().get_op();
@@ -192,15 +282,15 @@ class Tackify {
                 case OpCode::OP_BW_AND:             tacky_op = TackyOp::TACKY_BW_AND; break;
                 case OpCode::OP_BW_OR:              tacky_op = TackyOp::TACKY_BW_OR; break;
                 case OpCode::OP_BW_XOR:             tacky_op = TackyOp::TACKY_BW_XOR; break;
-                case OpCode::OP_LEFT_SHIFT:         tacky_op = TackyOp::TACKY_LEFT_SHIFT; break;
-                case OpCode::OP_RIGHT_SHIFT:        tacky_op = TackyOp::TACKY_RIGHT_SHIFT; break;
+                case OpCode::OP_BW_LEFT_SHIFT:      tacky_op = TackyOp::TACKY_BW_LEFT_SHIFT; break;
+                case OpCode::OP_BW_RIGHT_SHIFT:     tacky_op = TackyOp::TACKY_BW_RIGHT_SHIFT; break;
                 case OpCode::OP_EQUAL:              tacky_op = TackyOp::TACKY_EQUAL; break;
                 case OpCode::OP_NOT_EQUAL:          tacky_op = TackyOp::TACKY_NOT_EQUAL; break;
                 case OpCode::OP_LESS_THAN:          tacky_op = TackyOp::TACKY_LESS_THAN; break;
                 case OpCode::OP_GREATER_THAN:       tacky_op = TackyOp::TACKY_GREATER_THAN; break;
                 case OpCode::OP_LESS_THAN_EQUAL:    tacky_op = TackyOp::TACKY_LESS_THAN_EQUAL; break;
                 case OpCode::OP_GREATER_THAN_EQUAL: tacky_op = TackyOp::TACKY_GREATER_THAN_EQUAL; break;
-                default: error("Unexpected binary operator"); return;
+                default: error(ErrorType::ET_TACKY_UNEXPECTED_BINARY_OPERATOR); return;
             }
             const Operand right = this->operands.back();
             this->operands.pop_back();
@@ -210,6 +300,103 @@ class Tackify {
             add_tacky(Tacky(tacky_op, left.value, left.type, right.value, right.type, dest, VariableType::TMP));
             this->operands.push_back({dest, VariableType::TMP});
             consume_byte(op);
+        }
+
+        /**
+         * \brief Handle a declaration byte
+         */
+        void tacky_declare() {
+            // Just consume it
+            consume_byte(OpCode::OP_DECLARE);
+        }
+
+        /**
+         * \brief Handle a discard byte
+         */
+        void tacky_discard() {
+            if (this->operands.empty()) {
+                error(ErrorType::ET_TACKY_DISCARD_OPERAND_REQUIRED);
+                return;
+            }
+            // Pop the result
+            this->operands.pop_back();
+            // And consume it
+            consume_byte(OpCode::OP_DISCARD);
+        }
+
+        TackyOp tacky_op_for(OpCode op) {
+            switch (op) {
+                case OpCode::OP_PREFIX_DECREMENT:       return TackyOp::TACKY_SUBTRACT;
+                case OpCode::OP_PREFIX_INCREMENT:       return TackyOp::TACKY_ADD;
+                case OpCode::OP_POSTFIX_DECREMENT:      return TackyOp::TACKY_SUBTRACT;
+                case OpCode::OP_POSTFIX_INCREMENT:      return TackyOp::TACKY_ADD;
+
+                case OpCode::OP_ADD_ASSIGN:             return TackyOp::TACKY_ADD;
+                case OpCode::OP_SUBTRACT_ASSIGN:        return TackyOp::TACKY_SUBTRACT;
+                case OpCode::OP_MULTIPLY_ASSIGN:        return TackyOp::TACKY_MULTIPLY;
+                case OpCode::OP_DIVIDE_ASSIGN:          return TackyOp::TACKY_DIVIDE;
+                case OpCode::OP_MODULO_ASSIGN:          return TackyOp::TACKY_MODULO;
+
+                case OpCode::OP_BW_AND_ASSIGN:          return TackyOp::TACKY_BW_AND;
+                case OpCode::OP_BW_OR_ASSIGN:           return TackyOp::TACKY_BW_OR;
+                case OpCode::OP_BW_XOR_ASSIGN:          return TackyOp::TACKY_BW_XOR;
+                case OpCode::OP_BW_LEFT_SHIFT_ASSIGN:   return TackyOp::TACKY_BW_LEFT_SHIFT;
+                case OpCode::OP_BW_RIGHT_SHIFT_ASSIGN:  return TackyOp::TACKY_BW_RIGHT_SHIFT;
+
+                default: return TackyOp::TACKY_ERROR;
+            }
+        }
+
+        /**
+         * \brief Handle an assignment byte
+         *
+         * For this we need to pop both the right and left operands, and then
+         * push back the result of the expression as a temporary value.
+         */
+        void tacky_assign(OpCode op) {
+            if (this->operands.size() < 2) {
+                error(ErrorType::ET_TACKY_ASSIGNMENT_OPERANDS_REQUIRED);
+                return;
+            }
+            // Pop right
+            const Operand right = this->operands.back();
+            this->operands.pop_back();
+            // Pop target
+            const Operand target = this->operands.back();
+            this->operands.pop_back();
+            // If this is a simple assign, we only need to copy the right operand to the target
+            if (op == OpCode::OP_ASSIGN) {
+                const std::string result = "tmp." + std::to_string(this->value_counter++);
+                add_tacky(Tacky(TackyOp::TACKY_COPY, right.value, right.type, target.value, target.type));
+                add_tacky(Tacky(TackyOp::TACKY_COPY, target.value, target.type, result, VariableType::TMP));
+                // Push back the result of the expression
+                this->operands.push_back({result, VariableType::TMP});
+            } else {
+                // Otherwise, we need to do the operation first
+                const TackyOp tacky_op = tacky_op_for(op);
+                if (tacky_op == TackyOp::TACKY_ERROR) {
+                    error(ErrorType::ET_TACKY_INVALID_ASSIGNMENT_OPERATOR);
+                    return;
+                }
+                // Implicit otherwise
+                const std::string result = "tmp." + std::to_string(this->value_counter++);
+                add_tacky(Tacky(tacky_op, target.value, target.type, right.value, right.type,result, VariableType::TMP));
+                add_tacky(Tacky(TackyOp::TACKY_COPY, result, VariableType::TMP, target.value, target.type));
+                // Push back the result of the expression
+                this->operands.push_back({result, VariableType::TMP});
+            }
+            // And consume the opcode
+            consume_byte(op);
+        }
+
+        /**
+         * \brief Handle an identifier byte
+         */
+        void tacky_identifier() {
+            // Push back the identifier as a temporary value
+            this->operands.push_back({this->bytes->front().get_value(), VariableType::TMP});
+            // And consume it
+            consume_byte(OpCode::OP_IDENTIFIER);
         }
 
         /**
@@ -225,7 +412,9 @@ class Tackify {
          */
         void tacky_jump_begin(OpCode op, const std::string& short_label) {
             if (this->operands.empty()) {
-                error(op == OpCode::OP_AND_BEGIN ? "Logical AND requires a left side operand" : "Logical OR requires a left side operand");
+                error(op == OpCode::OP_AND_BEGIN
+                    ? ErrorType::ET_TACKY_LOGIC_AND_LEFT_OPERAND_REQUIRED
+                    : ErrorType::ET_TACKY_LOGIC_OR_LEFT_OPERAND_REQUIRED);
                 return;
             }
 
@@ -267,8 +456,8 @@ class Tackify {
             if (this->logical_contexts.empty() ||
                 this->logical_contexts.back().begin_op != (op == OpCode::OP_LOGIC_AND ? OpCode::OP_AND_BEGIN : OpCode::OP_OR_BEGIN)) {
                 error(op == OpCode::OP_LOGIC_AND
-                    ? "Logical AND has no matching begin marker"
-                    : "Logical OR has no matching begin marker");
+                    ? ErrorType::ET_TACKY_LOGIC_AND_BEGIN_NOT_FOUND
+                    : ErrorType::ET_TACKY_LOGIC_OR_BEGIN_NOT_FOUND);
                 return;
             }
 
@@ -276,8 +465,8 @@ class Tackify {
             const LogicalContext context = this->logical_contexts.back();
             if (this->operands.size() != context.depth + 1) {
                 error(op == OpCode::OP_LOGIC_AND
-                    ? "Logical AND requires a right side operand"
-                    : "Logical OR requires a right side operand");
+                    ? ErrorType::ET_TACKY_LOGIC_AND_RIGHT_OPERAND_REQUIRED
+                    : ErrorType::ET_TACKY_LOGIC_OR_RIGHT_OPERAND_REQUIRED);
                 return;
             }
 
@@ -303,16 +492,6 @@ class Tackify {
         }
 
         /**
-         * \brief Append a TACKY_ERROR and set the error flag.
-         *
-         * @param message The error message to add.
-         */
-        void error(const std::string& message) {
-            add_tacky(Tacky(TackyOp::TACKY_ERROR, "empty", VariableType::IMM, message, VariableType::IMM));
-            this->found_error = true;
-        }
-
-        /**
          * \brief Emit a return from the sole operand and consume the Byte.
          *
          * If the stack does not contain exactly one operand, records an error
@@ -320,7 +499,7 @@ class Tackify {
          */
         void tacky_return() {
             if (this->operands.size() != 1) {
-                error("Return requires exactly one operand");
+                error(ErrorType::ET_TACKY_RETURN_OPERAND_COUNT);
                 return;
             }
             const Operand operand = this->operands.back();
@@ -349,46 +528,86 @@ class Tackify {
          */
         void tacky_program() {
             if (!this->bytes || this->bytes->empty() || this->bytes->front().get_op() != OpCode::OP_FUNCTION) {
-                error("Expected function");
+                error(ErrorType::ET_TACKY_EXPECTED_FUNCTION);
                 return;
             }
-            tacky_function();
             while (!this->bytes->empty() && !this->found_error) {
-                switch (this->bytes->front().get_op()) {
-                    case OpCode::OP_CONSTANT: tacky_constant(); break;
+                switch (const OpCode op = this->bytes->front().get_op()) {
+                    // Unary
+
                     case OpCode::OP_COMPLEMENT:
                     case OpCode::OP_NEGATE:
                     case OpCode::OP_NOT: tacky_unary(); break;
+
+                    // Decrement and Increment
+
+                    case OpCode::OP_PREFIX_DECREMENT:
+                    case OpCode::OP_PREFIX_INCREMENT:
+                    case OpCode::OP_POSTFIX_DECREMENT:
+                    case OpCode::OP_POSTFIX_INCREMENT: tacky_update(op); break;
+
+                    // Binary
+
                     case OpCode::OP_ADD:
                     case OpCode::OP_SUBTRACT:
                     case OpCode::OP_MULTIPLY:
                     case OpCode::OP_DIVIDE:
                     case OpCode::OP_MODULO:
+
                     case OpCode::OP_BW_AND:
                     case OpCode::OP_BW_OR:
                     case OpCode::OP_BW_XOR:
-                    case OpCode::OP_LEFT_SHIFT:
-                    case OpCode::OP_RIGHT_SHIFT:
+                    case OpCode::OP_BW_LEFT_SHIFT:
+                    case OpCode::OP_BW_RIGHT_SHIFT:
+
                     case OpCode::OP_EQUAL:
                     case OpCode::OP_NOT_EQUAL:
                     case OpCode::OP_LESS_THAN:
                     case OpCode::OP_GREATER_THAN:
                     case OpCode::OP_LESS_THAN_EQUAL:
                     case OpCode::OP_GREATER_THAN_EQUAL: tacky_binary(); break;
-                    case OpCode::OP_AND_BEGIN: tacky_jump_begin(OpCode::OP_AND_BEGIN, "false."); break;
+
+                    // Declaration and Discard
+
+                    case OpCode::OP_DECLARE: tacky_declare(); break;
+                    case OpCode::OP_DISCARD: tacky_discard(); break;
+
+                    // Assignments
+
+                    case OpCode::OP_ASSIGN:
+
+                    case OpCode::OP_ADD_ASSIGN:
+                    case OpCode::OP_SUBTRACT_ASSIGN:
+                    case OpCode::OP_MULTIPLY_ASSIGN:
+                    case OpCode::OP_DIVIDE_ASSIGN:
+                    case OpCode::OP_MODULO_ASSIGN:
+
+                    case OpCode::OP_BW_AND_ASSIGN:
+                    case OpCode::OP_BW_OR_ASSIGN:
+                    case OpCode::OP_BW_XOR_ASSIGN:
+                    case OpCode::OP_BW_LEFT_SHIFT_ASSIGN:
+                    case OpCode::OP_BW_RIGHT_SHIFT_ASSIGN: tacky_assign(op); break;
+
+                    case OpCode::OP_IDENTIFIER: tacky_identifier(); break;
+                    case OpCode::OP_CONSTANT: tacky_constant(); break;
+
+                    case OpCode::OP_RETURN: tacky_return(); break;
+
+                    case OpCode::OP_FUNCTION: tacky_function(); break;
+
+                    // Jumps
                     case OpCode::OP_LOGIC_AND: tacky_jump(OpCode::OP_LOGIC_AND); break;
-                    case OpCode::OP_OR_BEGIN: tacky_jump_begin(OpCode::OP_OR_BEGIN, "true."); break;
                     case OpCode::OP_LOGIC_OR: tacky_jump(OpCode::OP_LOGIC_OR); break;
-                    case OpCode::OP_RETURN:
-                        tacky_return();
-                        if (!this->found_error && !this->bytes->empty()) {
-                            error("Unexpected bytes after return");
-                        }
-                        return;
-                    default: error("Unexpected byte in expression"); break;
+                    case OpCode::OP_AND_BEGIN: tacky_jump_begin(OpCode::OP_AND_BEGIN, "false."); break;
+                    case OpCode::OP_OR_BEGIN: tacky_jump_begin(OpCode::OP_OR_BEGIN, "true."); break;
+
+                    default: error(ErrorType::ET_TACKY_UNEXPECTED_BYTE); break;
                 }
             }
-            if (!this->found_error) error("Expected return");
+            if (!this->found_error) {
+                // Missing return in a main function is ok, we simply return 0
+                add_tacky(Tacky(TackyOp::TACKY_RETURN, "$0", VariableType::IMM));
+            }
         }
 
     public:
@@ -414,6 +633,15 @@ class Tackify {
          */
         bool had_error() const {
             return this->found_error;
+        }
+
+        /**
+         * \brief Get the list of Errors
+         *
+         * \return The list of Errors, if any were found
+         */
+        std::list<Error> get_errors() {
+            return this->errors;
         }
 
         /**
