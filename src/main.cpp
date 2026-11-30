@@ -43,7 +43,7 @@ static void usage() {
 int tokenise(const std::string &input_file, std::list<Token> &tokens, ErrorHandler &error_handler);
 int parse(std::list<Token> &tokens, std::list<Byte> &bytes, ErrorHandler &error_handler);
 int validate(std::list<Byte> &bytes, ErrorHandler &error_handler);
-int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky/*, ErrorHandler &error_handler*/);
+int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky, ErrorHandler &error_handler);
 int assemble(std::list<Tacky> &tacky, std::list<Assembly> &assembly);
 int generate(std::list<Assembly> &assembly, const std::string &input_file);
 
@@ -140,7 +140,7 @@ int main(int argc, char *argv[]) {
 
     // If the value in stage == 4, we will tokenise, parse, validate, and tacky
     if (stage >= 4) {
-        error = tackify(bytes, tacky);
+        error = tackify(bytes, tacky, error_handler);
     }
 
     if (error != 0) {
@@ -289,10 +289,11 @@ int validate(std::list<Byte> &bytes, ErrorHandler &error_handler) {
  *
  * \param bytes Input bytecode list, consumed by the tackifier
  * \param tacky Output Tacky list
+ * \param error_handler Handler for tackifier diagnostics
  *
  * \return 0 on success, 1 on a tackifier error
  */
-int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky/*, ErrorHandler &error_handler*/) {
+int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky, ErrorHandler &error_handler) {
     // Tacky
     Tackify tackify(&bytes);
 
@@ -306,6 +307,8 @@ int tackify(std::list<Byte> &bytes, std::list<Tacky> &tacky/*, ErrorHandler &err
 
     // check for error, return if so
     if (tackify.had_error()) {
+        error_handler.add_errors(tackify.get_errors());
+        error_handler.print_errors();
         return 1;
     }
 

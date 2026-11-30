@@ -32,11 +32,11 @@ enum class TackyOp : int {
     TACKY_DIVIDE,   //!< Divide the left operand by the right.
     TACKY_MODULO,   //!< Remainder of the left operand divided by the right.
 
-    TACKY_BW_AND,      //!< Bitwise AND of the operands.
-    TACKY_BW_OR,       //!< Bitwise OR of the operands.
-    TACKY_BW_XOR,      //!< Bitwise XOR of the operands.
-    TACKY_LEFT_SHIFT,  //!< Shift the left operand left by the right operand.
-    TACKY_RIGHT_SHIFT, //!< Shift the left operand right by the right operand.
+    TACKY_BW_AND,         //!< Bitwise AND of the operands.
+    TACKY_BW_OR,          //!< Bitwise OR of the operands.
+    TACKY_BW_XOR,         //!< Bitwise XOR of the operands.
+    TACKY_BW_LEFT_SHIFT,  //!< Shift the left operand bitwise left by the right operand.
+    TACKY_BW_RIGHT_SHIFT, //!< Shift the left operand bitwise right by the right operand.
 
     TACKY_JUMP_IF_ZERO,     //!< Jump to dest if src_a is zero.
     TACKY_JUMP_IF_NOT_ZERO, //!< Jump to dest if src_a is nonzero.
@@ -85,8 +85,8 @@ const std::map<TackyOp, std::string> tacky_op_string = {
     {TackyOp::TACKY_BW_AND, "BW_AND"},
     {TackyOp::TACKY_BW_OR, "BW_OR"},
     {TackyOp::TACKY_BW_XOR, "BW_XOR"},
-    {TackyOp::TACKY_LEFT_SHIFT, "LEFT_SHIFT"},
-    {TackyOp::TACKY_RIGHT_SHIFT, "RIGHT_SHIFT"},
+    {TackyOp::TACKY_BW_LEFT_SHIFT, "BW_LEFT_SHIFT"},
+    {TackyOp::TACKY_BW_RIGHT_SHIFT, "BW_RIGHT_SHIFT"},
 
     { TackyOp::TACKY_JUMP_IF_ZERO, "JUMP_IF_ZERO" },
     { TackyOp::TACKY_JUMP_IF_NOT_ZERO, "JUMP_IF_NOT_ZERO" },

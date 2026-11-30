@@ -47,6 +47,7 @@ enum class OpCode : int {
 
     OP_LOGIC_AND,          //!< Finish a matching AND expression; result is 0 or 1.
     OP_LOGIC_OR,           //!< Finish a matching OR expression; result is 0 or 1.
+
     OP_EQUAL,              //!< Compare operands for equality; result is 0 or 1.
     OP_NOT_EQUAL,          //!< Compare operands for inequality; result is 0 or 1.
     OP_LESS_THAN,          //!< Test whether left is less than right; result is 0 or 1.
@@ -123,6 +124,7 @@ const std::map<OpCode, std::string> op_code_string = {
 
     { OpCode::OP_LOGIC_AND, "LOGIC_AND" },
     { OpCode::OP_LOGIC_OR, "LOGIC_OR" },
+
     { OpCode::OP_EQUAL, "EQUAL" },
     { OpCode::OP_NOT_EQUAL, "NOT_EQUAL" },
     { OpCode::OP_LESS_THAN, "LESS_THAN" },

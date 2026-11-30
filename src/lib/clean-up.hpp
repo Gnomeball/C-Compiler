@@ -163,9 +163,8 @@ class CleanUp {
          * MOVL, NOT, NEG, and the listed binary instructions have temporary
          * operands resolved; other instructions are copied unchanged. A
          * prologue is prepended, and an epilogue is inserted immediately
-         * before the final output instruction, assumed to be RET. This does
-         * not insert epilogues before earlier returns or validate instructions.
-         * The input pointer must be valid and the input should end in RET.
+         * before every RET. The input pointer must be valid and the input
+         * should end in RET.
          */
         void clean_up() {
 
@@ -201,8 +200,13 @@ class CleanUp {
                         break;
                     }
                     case Instruction::ASM_CDQ:
-                    case Instruction::ASM_IDIV:
+                    case Instruction::ASM_IDIV: {
+                        this->instructions_cleaned.push_back(this->instructions_in->front());
+                        consume_instruction();
+                        break;
+                    }
                     case Instruction::ASM_RET: {
+                        add_function_epilogue();
                         this->instructions_cleaned.push_back(this->instructions_in->front());
                         consume_instruction();
                         break;
@@ -220,10 +224,7 @@ class CleanUp {
             // Add the function prologue (backwards) and epilogue
             add_function_prologue();
 
-            Assembly ret = this->instructions_cleaned.back();
-            this->instructions_cleaned.pop_back();
-            add_function_epilogue();
-            this->instructions_cleaned.push_back(ret);
+
         }
 
     public:

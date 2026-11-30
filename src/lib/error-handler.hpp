@@ -243,6 +243,12 @@ class ErrorHandler {
                 // Print out the error information
                 const std::string message = e.get_message().empty() ? error_type_string(e.get_reason()) : e.get_message();
                 std::cerr << text_red("Error") << " | " << text_blue(message) << std::endl;
+
+                // If the error has no position or span data, we skip to the next one
+                if (e.get_line() <= 0) {
+                    continue;
+                }
+
                 std::cerr << std::setw(7) << "|" << std::endl;
 
                 const int error_line = e.get_line();

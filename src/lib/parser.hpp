@@ -361,7 +361,11 @@ class Parser {
                 if (negative && value != "-2147483648" && value[0] != '-') {
                     value.insert(value.begin(), '-');
                 }
-                add_byte(Byte(OpCode::OP_CONSTANT, value));
+                // Create a byre, set its position data, and add it
+                Byte byte(OpCode::OP_CONSTANT, value);
+                set_position_of(&byte);
+                add_byte(byte);
+
             }
             consume_token(TokenType::TK_CONSTANT);
         }
@@ -621,9 +625,11 @@ class Parser {
                 consume_token(TokenType::TK_SEMI_COLON);
             } else if (this->tokens->front().get_type() == TokenType::TK_KEYWORD_RETURN) {
                 // "return" expression ";"
+                Byte byte(OpCode::OP_RETURN);
+                set_position_of(&byte);
                 consume_token(TokenType::TK_KEYWORD_RETURN, ErrorType::ET_EXPECTED_RETURN_KEYWORD);
                 parse_expression();
-                add_byte(Byte(OpCode::OP_RETURN));
+                add_byte(byte);
                 consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
             } else {
                 // expression ";"

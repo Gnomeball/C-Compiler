@@ -22,15 +22,35 @@ Extra Credit;
 
 Stretch Goals, listed in order of how achievable I think they might be:
 
-- [ ] Proper Error Handling, perhaps not quite to the level of clang, but at the very least something that gives an indication of where, and what, the error(s) might be.
+- [x] Proper Error Handling, perhaps not quite to the level of clang, but at the very least something that gives an indication of where, and what, the error(s) might be.
 
-Done for the Tokeniser and the Parser, probably not going to be extended into the Tacky phase due to semantic analysis happening soon.
+Done! (now I just have to maintain it)
 
 - [ ] Literate Commenting, not quite to the extent that Knuth envisioned, but commenting that at least tries to maximise human readability even for those unfamiliar with programming language syntax.
 
 Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
+
+#### Chapter Five Complete - 2026-11-30
+
+Chapter Five's full test suite now passes.
+
+Seems the book wasn't lying about not needing too many updates to the Tacky phase in this chapter, most of it was fairly straightforward.
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 5 --extra-credit --verbose
+...........................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 203 tests in 16.734s
+
+OK
+
+```
+
+Additionally, the error-handler now covers the Tackifier, and all of its possible errors now have defined types and messages - yay, that's a stretch goal done!
+
+... and just in time for this year's Advent of Code!
 
 #### 2026-11-29
 
