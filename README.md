@@ -42,7 +42,7 @@ Where `stage` is one of `--lex`, `--parse`, `--validate`, `--tacky`, `--codegen`
 
 [![C/C++ CI](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml/badge.svg?branch=master)](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml)
 
-The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and on this branch runs everything up to Chapter 7's lexer tests, including Extra Credit.
+The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and on this branch runs everything up to Chapter 7's parser tests, including Extra Credit.
 
 ## Documentation
 

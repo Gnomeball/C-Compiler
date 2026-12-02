@@ -32,6 +32,8 @@ statement ::=
     expression ";" |
     "if" "(" expression ")" statement [ "else" statement ] |
     block |
+    "goto" identifier ";" |
+    identifier ":" statement |
     ";"
 
 // Expressions, with precedence parsing

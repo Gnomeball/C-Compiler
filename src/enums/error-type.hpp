@@ -32,10 +32,13 @@ enum class ErrorType : int {
     ET_EXPECTED_IDENTIFIER,     ///< Expected an identifier.
     ET_EXPECTED_INT_KEYWORD,    ///< Expected the int keyword at a function declaration.
     ET_EXPECTED_RETURN_KEYWORD, ///< Expected the return keyword in a function body.
+    ET_EXPECTED_GOTO_KEYWORD,   ///< Expected the goto keyword.
+    ET_EXPECTED_LABEL,          ///< Expected a label.
 
     ET_EXPECTED_EXPRESSION, ///< Expected an expression or expression operand.
 
     ET_EXPECTED_SEMICOLON,         ///< Expected ';' after a return expression.
+    ET_EXPECTED_COLON,             ///< Expected ':' during a conditional expression.
     ET_EXPECTED_OPEN_PARENTHESIS,  ///< Expected '(' in a function declaration.
     ET_EXPECTED_CLOSE_PARENTHESIS, ///< Expected ')' after parameters or an expression.
     ET_EXPECTED_OPEN_BRACE,        ///< Expected '{' at the start of a function body.
@@ -99,10 +102,13 @@ const std::map<ErrorType, std::string> error_string_values = {
     { ErrorType::ET_EXPECTED_IDENTIFIER, "Expected Identifier" },
     { ErrorType::ET_EXPECTED_INT_KEYWORD, "Expected int keyword" },
     { ErrorType::ET_EXPECTED_RETURN_KEYWORD, "Expected return keyword" },
+    { ErrorType::ET_EXPECTED_GOTO_KEYWORD, "Expected goto keyword" },
+    { ErrorType::ET_EXPECTED_LABEL, "Expected label" },
 
     { ErrorType::ET_EXPECTED_EXPRESSION, "Expected Expression" },
 
     { ErrorType::ET_EXPECTED_SEMICOLON, "Expected ';'" },
+    { ErrorType::ET_EXPECTED_COLON, "Expected ':'" },
     { ErrorType::ET_EXPECTED_OPEN_PARENTHESIS, "Expected '('" },
     { ErrorType::ET_EXPECTED_CLOSE_PARENTHESIS, "Expected ')'" },
     { ErrorType::ET_EXPECTED_OPEN_BRACE, "Expected '{'" },

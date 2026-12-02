@@ -47,5 +47,5 @@ jobs:
       - name: Run compiler tests
         working-directory: tests
         env:
-          TEST_COMMAND: ${{ inputs.test_command || './test_compiler ../compiler.py --chapter 7 --stage lex --extra-credit' }}
+          TEST_COMMAND: ${{ inputs.test_command || './test_compiler ../compiler.py --chapter 7 --stage parse --extra-credit' }}
         run: bash -e -o pipefail -c "$TEST_COMMAND"
