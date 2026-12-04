@@ -33,6 +33,57 @@ Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
 
+#### 2026-4-12
+
+Semantic validation has been updated to support if statements, conditional operators, goto, labels, and scopes.
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 7 --stage validate --extra-credit --verbose
+..........................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 298 tests in 18.011s
+
+OK
+
+```
+
+And honestly, it's somehow quite readable; but I guess that's just the power of postfix - everything's a stack!
+
+```c
+int main(void) {
+    int a = 5;
+    goto thing;
+    if (a == 5) {
+        return 0;
+    }
+    thing: return 1;
+}
+```
+
+```asm
+Byte [Op: FUNCTION, Identifier: main]
+Byte [Op: SCOPE_BEGIN]
+Byte [Op: DECLARE, Identifier: var.a.0]
+Byte [Op: IDENTIFIER, Value: var.a.0]
+Byte [Op: CONSTANT, Value: 5]
+Byte [Op: ASSIGN]
+Byte [Op: DISCARD]
+Byte [Op: GOTO, Value: lbl.thing.1]
+Byte [Op: IDENTIFIER, Value: var.a.0]
+Byte [Op: CONSTANT, Value: 5]
+Byte [Op: EQUAL]
+Byte [Op: IF]
+Byte [Op: SCOPE_BEGIN]
+Byte [Op: CONSTANT, Value: 0]
+Byte [Op: RETURN]
+Byte [Op: SCOPE_END]
+Byte [Op: IF_END]
+Byte [Op: LABEL, Value: lbl.thing.1]
+Byte [Op: CONSTANT, Value: 1]
+Byte [Op: RETURN]
+Byte [Op: SCOPE_END]
+```
+
 #### 2026-2-12
 
 The grammar has been extended to cover if statements, conditional operators, and everyone's favourite keyword; the parser has also been extended to support these, and as such;

@@ -57,10 +57,8 @@ class SemanticAnalysis {
 
         /**
          * \brief Scope stack to track variable declarations per scope.
-         *
-         * Currently, we only support one scope; in time we need so support recursive scopes.
          */
-        Scope scope;
+        std::vector<Scope> scopes;
 
         /**
          * \brief Modifiable-lvalue status for expression operands in the postfix byte stream.
@@ -69,6 +67,11 @@ class SemanticAnalysis {
          * stream; true marks an identifier as a candidate assignment or update target.
          */
         std::vector<bool> expression_values;
+
+        /**
+         * \brief Label declarations.
+         */
+        std::map<std::string, std::string> labels;
 
     private:
 
@@ -122,9 +125,11 @@ class SemanticAnalysis {
          *
          * The parser emits expressions in postfix order, so each value-producing
          * byte updates expression_values and each operator consumes its operand
-         * status. Unary and binary results, assignments, and updates are rvalues;
-         * assignment and update operators report an error when their target is
-         * not a modifiable lvalue. DISCARD and RETURN remove the completed result.
+         * status. Unary and binary results, assignments, updates, and conditional
+         * expressions are rvalues; assignment and update operators report an error
+         * when their target is not a modifiable lvalue. If and conditional markers
+         * consume their conditions or branch values, and DISCARD and RETURN remove
+         * the completed result.
          */
         void track_expression_value(const Byte& byte) {
             switch (byte.get_op()) {
@@ -212,6 +217,23 @@ class SemanticAnalysis {
                     }
                     this->expression_values.push_back(false);
                     break;
+                case OpCode::OP_IF:
+                case OpCode::OP_CONDITIONAL_BEGIN:
+                case OpCode::OP_CONDITIONAL_ELSE:
+                    // IF and CONDITIONAL_BEGIN consume their condition; ELSE
+                    // consumes the completed true-branch value.
+                    if (!this->expression_values.empty()) {
+                        this->expression_values.pop_back();
+                    }
+                    break;
+                case OpCode::OP_CONDITIONAL_END:
+                    // Consume the false-branch value, then leave one rvalue for
+                    // the completed conditional expression.
+                    if (!this->expression_values.empty()) {
+                        this->expression_values.pop_back();
+                    }
+                    this->expression_values.push_back(false);
+                    break;
                 case OpCode::OP_DISCARD:
                 case OpCode::OP_RETURN:
                     // A statement boundary consumes the result, so the next
@@ -243,31 +265,63 @@ class SemanticAnalysis {
                 Byte b = this->bytes_in->front();
                 std::string name = b.get_value();
 
-                // Then check if it's either a declaration or an identifier
+                // For each byte in the input, check its type, and if there's anything we need to do
                 switch (this->bytes_in->front().get_op()) {
                     case OpCode::OP_DECLARE: {
-                        if (this->scope.variables.find(name) != this->scope.variables.end()) {
+                        if (this->scopes.back().variables.find(name) != this->scopes.back().variables.end()) {
                             // If it already exists, error
                             this->report_error_byte(b, ErrorType::ET_VARIABLE_ALREADY_DECLARED, name);
                         } else {
                             // Generate a unique name
                             std::string unique_name = "var." + name + "." + std::to_string(this->variable_counter++);
                             // Add it to the map
-                            this->scope.variables.emplace(name, unique_name);
+                            this->scopes.back().variables.emplace(name, unique_name);
                             // And set the new name
                             b.set_value(unique_name);
                         }
                         break;
                     }
                     case OpCode::OP_IDENTIFIER: {
-                        const auto it = this->scope.variables.find(name);
-                        if (it == this->scope.variables.end()) {
-                            // If no declaration exists
-                            this->report_error_byte(b, ErrorType::ET_VARIABLE_NOT_YET_DECLARED, name);
-                        } else {
-                            // Otherwise, get the mapping
-                            b.set_value(it->second);
+                        bool found = false;
+                        // Check every scope for a variable with the given name
+                        for (auto it = this->scopes.rbegin(); it != this->scopes.rend(); ++it) {
+                            const auto variable = it->variables.find(name);
+                            if (variable != it->variables.end()) {
+                                b.set_value(variable->second);
+                                found = true;
+                                break;
+                            }
                         }
+                        if (!found) {
+                            this->report_error_byte(b, ErrorType::ET_VARIABLE_NOT_YET_DECLARED, name);
+                        }
+                        break;
+                    }
+                    case OpCode::OP_GOTO: {
+                        // We don't check these here because they can be forward references;
+                        // instead, we check them after the entire pass.
+                        break;
+                    }
+                    case OpCode::OP_LABEL: {
+                        if (this->labels.find(name) != this->labels.end()) {
+                            // If it already exists, error
+                            this->report_error_byte(b, ErrorType::ET_LABEL_ALREADY_DECLARED, name);
+                        } else {
+                            // Generate a unique name
+                            std::string unique_name = "lbl." + name + "." + std::to_string(this->variable_counter++);
+                            // Add it to the map
+                            this->labels.emplace(name, unique_name);
+                            // And set the new name
+                            b.set_value(unique_name);
+                        }
+                        break;
+                    }
+                    case OpCode::OP_SCOPE_BEGIN: {
+                        this->scopes.emplace_back();
+                        break;
+                    }
+                    case OpCode::OP_SCOPE_END: {
+                        this->scopes.pop_back();
                         break;
                     }
                     default: {
@@ -283,6 +337,34 @@ class SemanticAnalysis {
                 consume_byte();
                 // And add it to the output list.
                 this->bytes_out.push_back(b);
+            }
+        }
+
+        /**
+         * \brief Resolve all forward references to labels.
+         *
+         * This must be called after all variables have been resolved.
+         */
+        void resolve_gotos() {
+            // Track any missing labels
+            std::vector<Byte> missing;
+
+            for (Byte &b : this->bytes_out) {
+                // Skip everything else
+                if (b.get_op() != OpCode::OP_GOTO) continue;
+
+                // If no label; add an entry to the list of missing labels.
+                const auto label = this->labels.find(b.get_value());
+                if (label == this->labels.end()) {
+                    missing.push_back(b);
+                } else {
+                    b.set_value(label->second);
+                }
+            }
+
+            // Log all of the missing labels
+            for (const Byte &b : missing) {
+                this->report_error_byte(b, ErrorType::ET_LABEL_NOT_DECLARED, b.get_value());
             }
         }
 
@@ -335,6 +417,7 @@ class SemanticAnalysis {
         void run(bool variable_resolution = false) {
             if (variable_resolution) {
                 resolve_variables();
+                resolve_gotos();
             } // else ... the others
         }
 

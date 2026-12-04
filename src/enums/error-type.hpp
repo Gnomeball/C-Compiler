@@ -48,9 +48,11 @@ enum class ErrorType : int {
 
     // Semantic Analysis
 
-    ET_VARIABLE_ALREADY_DECLARED,        ///< Variable with label <x> already declared
-    ET_VARIABLE_NOT_YET_DECLARED,        ///< Variable with label <x> not yet declared
+    ET_VARIABLE_ALREADY_DECLARED,        ///< Variable with label <x> already declared.
+    ET_VARIABLE_NOT_YET_DECLARED,        ///< Variable with label <x> not yet declared.
     ET_OPERAND_IS_NOT_MODIFIABLE_LVALUE, ///< An assignment or update operand is not a modifiable lvalue.
+    ET_LABEL_ALREADY_DECLARED,           ///< Label with value <x> already declared.
+    ET_LABEL_NOT_DECLARED,               ///< Label with value <x> has not been declared.
 
     // Tackifier
 
@@ -121,6 +123,8 @@ const std::map<ErrorType, std::string> error_string_values = {
     { ErrorType::ET_VARIABLE_ALREADY_DECLARED, "Variable with label '@label@' already declared" },
     { ErrorType::ET_VARIABLE_NOT_YET_DECLARED, "Variable with label '@label@' not yet declared" },
     { ErrorType::ET_OPERAND_IS_NOT_MODIFIABLE_LVALUE, "Operand is not a modifiable lvalue" },
+    { ErrorType::ET_LABEL_ALREADY_DECLARED, "Label with value '@label@' already declared" },
+    { ErrorType::ET_LABEL_NOT_DECLARED, "Label with value '@label@' has not been declared" },
 
     // Tackifier
 
