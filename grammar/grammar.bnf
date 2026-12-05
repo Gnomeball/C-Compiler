@@ -1,5 +1,5 @@
 /*
- * Grammar so far supported, up to and including Chapter 4
+ * Grammar so far supported, up to and including Chapter 7
  *
  * I am going a little off-piste with how I lay this out, and that's primarily
  * so that I can later encode my precedence order directly into the grammar.
