@@ -181,13 +181,12 @@ class Tackify {
         }
 
         /**
-         * \brief Push the constant as a $-prefixed immediate and consume its Byte.
+         * \brief Push the constant as an immediate and consume its Byte.
          *
          * No Tacky instruction is emitted; the value is used by a later operator.
          */
         void tacky_constant() {
-            // todo: adding the $ here is such a bodge ..
-            this->operands.push_back({"$" + this->bytes->front().get_value(), VariableType::IMM});
+            this->operands.push_back({this->bytes->front().get_value(), VariableType::IMM});
             consume_byte(OpCode::OP_CONSTANT);
         }
 
@@ -243,7 +242,7 @@ class Tackify {
 
                     add_tacky(Tacky(tacky_op_for(op),
                         variable.value, variable.type,
-                        "$1", VariableType::IMM,
+                        "1", VariableType::IMM,
                         new_value, VariableType::TMP));
 
                     add_tacky(Tacky(TackyOp::TACKY_COPY,
@@ -270,7 +269,7 @@ class Tackify {
 
                     add_tacky(Tacky(tacky_op_for(op),
                     variable.value, variable.type,
-                    "$1", VariableType::IMM,
+                    "1", VariableType::IMM,
                     new_value, VariableType::TMP));
 
                     add_tacky(Tacky(TackyOp::TACKY_COPY,
@@ -508,10 +507,10 @@ class Tackify {
             // Add the Tacky
             add_tacky(Tacky(op == OpCode::OP_LOGIC_AND ? TackyOp::TACKY_JUMP_IF_ZERO : TackyOp::TACKY_JUMP_IF_NOT_ZERO,
                 right.value, right.type,context.short_label, VariableType::LABEL));
-            add_tacky(Tacky(TackyOp::TACKY_COPY,op == OpCode::OP_LOGIC_AND ? "$1" : "$0", VariableType::IMM,context.result, VariableType::TMP));
+            add_tacky(Tacky(TackyOp::TACKY_COPY,op == OpCode::OP_LOGIC_AND ? "1" : "0", VariableType::IMM,context.result, VariableType::TMP));
             add_tacky(Tacky(TackyOp::TACKY_JUMP,context.end_label, VariableType::LABEL));
             add_tacky(Tacky(TackyOp::TACKY_LABEL,context.short_label, VariableType::LABEL));
-            add_tacky(Tacky(TackyOp::TACKY_COPY,op == OpCode::OP_LOGIC_AND ? "$0" : "$1", VariableType::IMM,context.result, VariableType::TMP));
+            add_tacky(Tacky(TackyOp::TACKY_COPY,op == OpCode::OP_LOGIC_AND ? "0" : "1", VariableType::IMM,context.result, VariableType::TMP));
             add_tacky(Tacky(TackyOp::TACKY_LABEL,context.end_label, VariableType::LABEL));
 
             // Push back the result
@@ -862,7 +861,7 @@ class Tackify {
             }
             if (!this->found_error) {
                 // Missing return in a main function is ok, we simply return 0
-                add_tacky(Tacky(TackyOp::TACKY_RETURN, "$0", VariableType::IMM));
+                add_tacky(Tacky(TackyOp::TACKY_RETURN, "0", VariableType::IMM));
             }
         }
 

@@ -49,15 +49,6 @@ class CleanUp {
 
     private:
 
-        // todo: this
-        // int value_index(std::string variable) {
-        //     int index_of_dot = variable.find_first_of('.');
-        //     int length = variable.size();
-        //     int length_of_index = length - index_of_dot;
-        //     std::string index = variable.substr(index_of_dot, length_of_index);
-        //     return std::stoi(index);
-        // }
-
         /**
          * \brief Remove the first input instruction; the input must be nonempty.
          */

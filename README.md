@@ -1,10 +1,10 @@
 # A Very Gnomish C Compiler
 
-A C Compiler I'm working on whilst making my way through Nora Sandler's 'Writing a C Compiler' book (https://nostarch.com/writing-c-compiler).  Current progress is listed in the [changelog](CHANGELOG.md), but put succinctly everything up to Chapter Seven, with all Extra Credit, is thus far complete; I will be attacking Chapter Eight next.
+A C Compiler I'm working on whilst making my way through Nora Sandler's 'Writing a C Compiler' book (https://nostarch.com/writing-c-compiler).  Current progress is listed in the [changelog](CHANGELOG.md), but put succinctly everything up to Chapter Seven, with all Extra Credit, is thus far complete; at the moment I am attacking some stretch goals, after which I will be attacking Chapter Eight.
 
 The only notable change I have made from the intended design implementation outlined in the book is that, instead of populating an AST during my parse, I am electing to reduce down to a Bytecode representation.  I am not sure how this will work out when I get into the serious chapters, but that's what the learning adventure is all about.
 
-For now, I am writing this in C++, whilst also re-learning the language, so everything is extremely rough... In time, and when I have a little more to show for my work, I want to attempt an implementation in C, so that I might one day have a self-hosting C Compiler.
+For now, I am writing this in C++, whilst also re-learning the language, so everything is quite rough... In time, and when I have a little more to show for my work, I want to attempt an implementation in C, so that I might one day have a self-hosting C Compiler.
 
 ## Disclaimer
 
@@ -42,7 +42,7 @@ Where `stage` is one of `--lex`, `--parse`, `--validate`, `--tacky`, `--codegen`
 
 [![C/C++ CI](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml/badge.svg?branch=master)](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml)
 
-The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and on this branch runs everything up to Chapter 7's tests, including Extra Credit.
+The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and on this branch runs everything up to Chapter 7's tests, including Extra Credit.  As I am currently not making any compiler additions, at least not as far as the book is concerned, these are now my backup "I hope I didn't break anything" tests. 
 
 ## Documentation
 

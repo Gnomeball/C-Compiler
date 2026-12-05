@@ -2,7 +2,7 @@ name: C/C++ CI
 
 on:
   push:
-    branches: [ "master", "chapters-six-and-seven" ]
+    branches: [ "master", "standalone-byte-output-maybe" ]
   pull_request:
     branches: [ "master" ]
   workflow_dispatch:

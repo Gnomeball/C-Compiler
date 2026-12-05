@@ -18,9 +18,34 @@ Done! (now I just have to maintain it)
 
 Significantly done; though will always remain work in progress.
 
-- [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
+- [ ] Stand-alone Tacky output, which would be invoked with a `tacky-out` flag, and would output a `.tacky` file that can also be used as input for the Compiler.  This would then also necessitate a new control flow for the back end of the Compiler, for which the input would skip earlier stages.
 
-#### Chapters Six and Seven Complete - 2026-5-12
+In progress, probably.
+
+- [ ] Target `arm64` in addition to `x86_64`.  This would require a change in the back end pipline of the compiler, whereby after the initial Tackify stage the compiler would instead invoke specific copies of the clean-up, compiler, and codegen stages which would target the requested architecture.
+
+Not yet.
+
+#### 2026-15-5
+
+Stretch goals .. really big ones.
+
+Starting very small though; a small bodge in the tacky class that saw me hard coding the $-prefix to variables has been shifted back into the compiler class.  
+
+This is step one in a very long list between where we currently are; a quite heavily bonded compiler that can only take as input sanitised C code, and can only output x86_64 assembly, to one that can also output fully verified and validated tacky code, and also resume compilation from that very same code.  
+
+Previously this was considered as standalone bytecode output, because I know other languages that use bytecode representations rather than abstract syntax trees also have this.  However, as the bytes here aren't really bytes, they're just another intermediate representation labelled as bytes, it no longer makes sense for this to be the cut-off point, and to instead shift this back to the Tacky stage.  Making this output not x86 specific also opens up the option to introduce a different backend (no idea what that looks like yet) which could target alternate architectures.
+
+In my head, these steps are as such;
+
+1. Make the Tacky class not overly specific on x86 syntax
+2. Allow the Tacky to be output as an optional end-point for the compiler
+3. Allow the compiler to take this Tacky as input and resume compilation from it
+4. Modify or create a new backend that allows the targeting of multiple architectures
+
+I think I'll also need to create a secondary testing framework that lives closer to my own codebase to help verify all of this, as the one created for use with the book currently expects x86; it may be possible to fork and modify it, I'm not sure though.  Regardless I will definitely need some automation to test Tacky export and resumption.
+
+### Chapters Six and Seven Complete - 2026-12-5
 
 Another late night session, another chapter finished; if statements, conditional operators, goto, labels, and scopes now have the required tacky support, and we're passing all of the tests;
 
@@ -53,7 +78,7 @@ int main(void) {
 
 I may work on stand-alone byte output before I attack that though, so I can finally tick off the third of my stretch goals; I do need to work out how that's going to work though.. currently I envisage a flag that will stop the compiler at a point to output some kind of file (have yet to decide the layout), and then some clever logic on the way in that allows the compiler to detect if it's being fed C, or bytes - it does need some thought though.
 
-#### 2026-4-12
+#### 2026-12-4
 
 Semantic validation has been updated to support if statements, conditional operators, goto, labels, and scopes.
 
@@ -104,7 +129,7 @@ Byte [Op: RETURN]
 Byte [Op: SCOPE_END]
 ```
 
-#### 2026-2-12
+#### 2026-12-2
 
 The grammar has been extended to cover if statements, conditional operators, and everyone's favourite keyword; the parser has also been extended to support these, and as such;
 
@@ -119,7 +144,7 @@ OK
 
 .. lots of dots now :p
 
-#### 2026-30-11
+#### 2026-11-30
 
 Chapter 6 only adding singular statement if statements wasn't really entirely to my liking, especially as you then add compound statements to them in chapter 7, so I've decided I shall be attacking them together.  With that said, and a tokeniser that's already way too overbuilt, grammar rules have been updated to support both chapters 6 and 7.
 
@@ -134,7 +159,7 @@ OK
 
 Work may or may not continue during this year's AoC, idk yet.
 
-#### Chapter Five Complete - 2026-11-30
+### Chapter Five Complete - 2026-11-30
 
 Chapter Five's full test suite now passes.
 

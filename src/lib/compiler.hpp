@@ -86,6 +86,18 @@ class Compiler {
         }
 
         /**
+         * \brief Helper function to apply a $-prefix to immediate constants.
+         *
+         * @param value The value we are potentially prefixing
+         * @param type The type of the value we are checking
+         *
+         * @return The new value, prefixed with a $ if necessary.
+         */
+        static std::string x86_operand(const std::string& value, const VariableType type) {
+            return type == VariableType::IMM ? "$" + value : value;
+        }
+
+        /**
          * \brief Lower and consume a supported unary operation at the front.
          *
          * src_a is the operand and dest is the result. Complement and negate
@@ -94,8 +106,8 @@ class Compiler {
          * requesting cleanup. An unsupported operation is left untouched.
          */
         void assemble_unary() {
-            const std::string src = this->tacky->front().get_src_a();
             const VariableType src_type = this->tacky->front().get_src_a_type();
+            const std::string src = x86_operand(this->tacky->front().get_src_a(), src_type);
             const std::string dest = this->tacky->front().get_dest();
             const VariableType dest_type = this->tacky->front().get_dest_type();
 
@@ -159,10 +171,10 @@ class Compiler {
         void assemble_binary() {
             Tacky &item = this->tacky->front();
             const auto op = item.get_op();
-            const auto src_a = item.get_src_a();
             const auto src_a_type = item.get_src_a_type();
-            const auto src_b = item.get_src_b();
+            const auto src_a = x86_operand(item.get_src_a(), src_a_type);
             const auto src_b_type = item.get_src_b_type();
+            const auto src_b = x86_operand(item.get_src_b(), src_b_type);
             const auto dest = item.get_dest();
             const auto dest_type = item.get_dest_type();
 
@@ -215,8 +227,8 @@ class Compiler {
          */
         void assemble_return() {
             // Get value from tacky
-            const std::string value = this->tacky->front().get_src_a();
             const VariableType value_type = this->tacky->front().get_src_a_type();
+            const std::string value = x86_operand(this->tacky->front().get_src_a(), value_type);
             // If the source is a temporary variable, set the toggle for clean up
             if (this->tacky->front().get_src_a_type() == VariableType::TMP) {
                 this->clean_up_required = true;
@@ -264,8 +276,8 @@ class Compiler {
                     case TackyOp::TACKY_COPY: {
                         // For a copy, we neet to extract the variables;
                         auto& item = this->tacky->front();
-                        const auto src = item.get_src_a();
                         const auto src_type = item.get_src_a_type();
+                        const auto src = x86_operand(item.get_src_a(), src_type);
                         const auto dest = item.get_dest();
                         const auto dest_type = item.get_dest_type();
 
@@ -285,8 +297,8 @@ class Compiler {
                         // For Jumps, we need to extract the variables;
                         auto& item = this->tacky->front();
                         const auto op = item.get_op();
-                        const auto value = item.get_src_a();
                         const auto value_type = item.get_src_a_type();
+                        const auto value = x86_operand(item.get_src_a(), value_type);
                         const auto label = item.get_dest();
 
                         // And in its place we insert a mov, a cmp, and the correct jump type

@@ -51,9 +51,6 @@ enum class TackyOp : int {
     TACKY_LESS_THAN_EQUAL,    //!< Test whether left is less than or equal to right; result is 0 or 1.
     TACKY_GREATER_THAN_EQUAL, //!< Test whether left is greater than or equal to right; result is 0 or 1.
 
-    // Values
-    TACKY_VALUE, //!< Declared but not emitted by the current tackifier; constants use its operand stack.
-
     // Keywords
     TACKY_RETURN, //!< Return the value in src_a; dest is unused.
 
@@ -100,9 +97,6 @@ const std::map<TackyOp, std::string> tacky_op_string = {
     { TackyOp::TACKY_GREATER_THAN, "GREATER_THAN" },
     { TackyOp::TACKY_LESS_THAN_EQUAL, "LESS_THAN_EQUAL" },
     { TackyOp::TACKY_GREATER_THAN_EQUAL, "GREATER_THAN_EQUAL" },
-
-    // Values
-    { TackyOp::TACKY_VALUE, "VALUE" },
 
     // Keywords
     { TackyOp::TACKY_RETURN, "RETURN" },
