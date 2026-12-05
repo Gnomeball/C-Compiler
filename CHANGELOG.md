@@ -4,20 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ### In progress
 
-Chapter Six;
-
-- [x] Tokenising
-- [ ] Parsing
-- [ ] Tackifying
-- [ ] Code Generation
-- [ ] Extra Credit
-
-Chapter Seven;
-
-- [x] Tokenising
-- [ ] Parsing
-- [ ] Tackifying
-- [ ] Code Generation
+Chapter 8, eventually
 
 ### Stretch Goals
 
@@ -27,11 +14,44 @@ Stretch Goals, listed in order of how achievable I think they might be:
 
 Done! (now I just have to maintain it)
 
-- [ ] Literate Commenting, not quite to the extent that Knuth envisioned, but commenting that at least tries to maximise human readability even for those unfamiliar with programming language syntax.
+- [x] Literate Commenting, not quite to the extent that Knuth envisioned, but commenting that at least tries to maximise human readability even for those unfamiliar with programming language syntax.
 
 Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
+
+#### Chapters Six and Seven Complete - 2026-5-12
+
+Another late night session, another chapter finished; if statements, conditional operators, goto, labels, and scopes now have the required tacky support, and we're passing all of the tests;
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 7 --extra-credit --verbose
+..........................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 298 tests in 23.362s
+
+OK
+```
+
+We can also *technically* compile loops, although they're extremely cursed ...
+
+```c
+int main(void) {
+    int a = 1;
+    runs_five_times:
+    if (a == 6) {
+        goto structured_programming;
+    } else {
+        a += 1;
+        goto runs_five_times;
+    }
+    structured_programming: return a;
+}
+```
+
+... chapter 8 will of course allow this to be done properly.
+
+I may work on stand-alone byte output before I attack that though, so I can finally tick off the third of my stretch goals; I do need to work out how that's going to work though.. currently I envisage a flag that will stop the compiler at a point to output some kind of file (have yet to decide the layout), and then some clever logic on the way in that allows the compiler to detect if it's being fed C, or bytes - it does need some thought though.
 
 #### 2026-4-12
 

@@ -31,6 +31,51 @@
  */
 class Tackify {
 
+        // Internally used structures
+
+        /**
+         * \brief Struct defining the outline of an operand.
+         *
+         * Operands contain both a value and a type.
+         */
+        struct Operand {
+            std::string value; //!< The value of the operand
+            VariableType type; //!< The type of this operand
+        };
+
+        /**
+         * \brief Struct defining the context for an if statement.
+         */
+        struct IfContext {
+            std::string end_label; //!< The label to jump to after evaluating the condition
+        };
+
+        /**
+         * \brief Struct defining the context for a conditional expression.
+         */
+        struct ConditionalContext {
+            std::string false_label; //!< The label to jump to if the condition is false
+            std::string end_label;   //!< The label to jump to after evaluating the condition
+            std::string result;      //!< Temporary receiving the normalised result
+            std::size_t depth;       //!< Operand stack size after evaluating the condition
+        };
+
+        /**
+         * \brief State retained while lowering the right side of a logical expression.
+         *
+         * The saved depth is the operand stack size after removing the left side;
+         * exactly one right-side value must remain above it at the closing operator.
+         */
+        struct LogicalContext {
+            OpCode begin_op;         //!< Begin marker used to match the closing operator
+            std::string result;      //!< Temporary receiving the normalised result
+            std::string short_label; //!< Target when either operand short-circuits
+            std::string end_label;   //!< Target after assigning the non-short-circuit result
+            std::size_t depth;       //!< Operand stack size before the right side
+        };
+
+        // Class variables
+
         /**
          * \brief Non-owning input pointer; successfully processed Bytes are consumed.
          */
@@ -47,6 +92,31 @@ class Tackify {
         int value_counter = 0;
 
         /**
+         * \brief A counter tracking the number of logical context jumps in the Tacky.
+         */
+        int label_counter = 0;
+
+        /**
+        * \brief Stack of expression values awaiting their postfix operators.
+        */
+        std::vector<Operand> operands;
+
+        /**
+         * \brief Stack of if statement contexts.
+         */
+        std::vector<IfContext> if_contexts;
+
+        /**
+         * \brief Stack of conditional statement contexts.
+         */
+        std::vector<ConditionalContext> conditional_contexts;
+
+        /**
+         * \brief Stack of active logical contexts, innermost last.
+         */
+        std::vector<LogicalContext> logical_contexts;
+
+        /**
          * \brief Set to true upon finding an error.
          */
         bool found_error = false;
@@ -55,45 +125,6 @@ class Tackify {
          * \brief A list of any Errors found
          */
         std::list<Error> errors;
-
-        /**
-         * \brief Struct defining the outline of an operand.
-         *
-         * Operands contain both a value and a type.
-         */
-        struct Operand {
-            std::string value; //!< The value of the operand
-            VariableType type; //!< The type of this operand
-        };
-
-        /**
-         * \brief Stack of expression values awaiting their postfix operators.
-         */
-        std::vector<Operand> operands;
-
-        /**
-         * \brief State retained while lowering the right side of a logical expression.
-         *
-         * The saved depth is the operand stack size after removing the left side;
-         * exactly one right-side value must remain above it at the closing operator.
-         */
-        struct LogicalContext {
-            OpCode begin_op;         //!< Begin marker used to match the closing operator
-            std::string result;      //!< Temporary receiving the normalised result
-            std::string short_label; //!< Target when either operand short-circuits
-            std::string end_label;   //!< Target after assigning the non-short-circuit result
-            std::size_t depth;       //!< Operand stack size before the right side
-        };
-
-        /**
-         * \brief Stack of active logical contexts, innermost last.
-         */
-        std::vector<LogicalContext> logical_contexts;
-
-        /**
-         * \brief A counter tracking the number of logical context jumps in the Tacky.
-         */
-        int label_counter = 0;
 
     private:
 
@@ -492,6 +523,199 @@ class Tackify {
         }
 
         /**
+         * \brief Lowers an OP_IF marker to a conditional jump.
+         *
+         * Pops the condition, emits a jump to a generated end label when it is
+         * zero, and saves that label for the matching OP_IF_END. A missing
+         * condition records an error without consuming the marker.
+         */
+        void tacky_if() {
+            if (this->operands.empty()) {
+                error(ErrorType::ET_TACKY_IF_CONDITION_REQUIRED);
+                return;
+            }
+
+            // Pop the condition
+            const Operand condition = this->operands.back();
+            this->operands.pop_back();
+
+            // Create and push the context
+            IfContext context {"if.end." + std::to_string(this->label_counter++)};
+            add_tacky(Tacky(TackyOp::TACKY_JUMP_IF_ZERO,
+                condition.value, condition.type,
+                context.end_label, VariableType::LABEL));
+            this->if_contexts.push_back(context);
+
+            // And consume the byte
+            consume_byte(OpCode::OP_IF);
+        }
+
+        /**
+         * \brief Lowers an OP_IF_ELSE marker and switches to the else branch.
+         *
+         * Emits a jump over the else branch, places the label used by the
+         * condition's false path, and updates the innermost if context with the
+         * new end label. A missing context records an error without consuming
+         * the marker.
+         */
+        void tacky_if_else() {
+            if (this->if_contexts.empty()) {
+                error(ErrorType::ET_TACKY_IF_BEGIN_NOT_FOUND);
+                return;
+            }
+
+            // Grab the context
+            IfContext& context = this->if_contexts.back();
+
+            // Generate the end label and add the jump
+            const std::string end_label = "if.end." + std::to_string(this->label_counter++);
+            add_tacky(Tacky(TackyOp::TACKY_JUMP, end_label, VariableType::LABEL));
+
+            // Add the label and update the context
+            add_tacky(Tacky(TackyOp::TACKY_LABEL, context.end_label, VariableType::LABEL));
+            context.end_label = end_label;
+
+            // And consume the byte
+            consume_byte(OpCode::OP_IF_ELSE);
+        }
+
+        /**
+         * \brief Closes the innermost if context at OP_IF_END.
+         *
+         * Emits the context's end label and consumes the marker. If there is no
+         * matching if context, records an error and leaves the marker unconsumed.
+         */
+        void tacky_if_end() {
+            if (this->if_contexts.empty()) {
+                error(ErrorType::ET_TACKY_IF_BEGIN_NOT_FOUND);
+                return;
+            }
+
+            // Grab the context
+            const IfContext context = this->if_contexts.back();
+            this->if_contexts.pop_back();
+
+            // Add the label
+            add_tacky(Tacky(TackyOp::TACKY_LABEL, context.end_label, VariableType::LABEL));
+
+            // And consume the byte
+            consume_byte(OpCode::OP_IF_END);
+        }
+
+        /**
+         * \brief Begins lowering a conditional expression.
+         *
+         * Pops its condition, creates false and end labels plus a shared result
+         * temporary, and records the remaining operand-stack depth. Emits a
+         * jump to the false branch when the condition is zero. A missing
+         * condition records an error without consuming the marker.
+         */
+        void tacky_conditional_begin() {
+            if (this->operands.empty()) {
+                error(ErrorType::ET_TACKY_CONDITIONAL_CONDITION_REQUIRED);
+                return;
+            }
+
+            // Pop the condition
+            const Operand condition = this->operands.back();
+            this->operands.pop_back();
+
+            // Create and push the context
+            const int label_id = this->label_counter++;
+            ConditionalContext context {
+                "cond.false." + std::to_string(label_id),
+                "cond.end." + std::to_string(label_id),
+                "tmp." + std::to_string(this->value_counter++),
+                this->operands.size()
+            };
+            // In C, 0 = False, so we jump if zero
+            add_tacky(Tacky(TackyOp::TACKY_JUMP_IF_ZERO,
+                condition.value, condition.type,
+                context.false_label, VariableType::LABEL));
+            this->conditional_contexts.push_back(context);
+
+            // And consume the byte
+            consume_byte(OpCode::OP_CONDITIONAL_BEGIN);
+        }
+
+        /**
+         * \brief Lowers the separator between the true and false branches.
+         *
+         * Requires exactly one true-branch value above the saved stack depth,
+         * copies it to the conditional's result temporary, jumps over the false
+         * branch, and emits the false-branch label. Missing context or an invalid
+         * stack depth records an error without consuming the marker.
+         */
+        void tacky_conditional_else() {
+            if (this->conditional_contexts.empty()) {
+                error(ErrorType::ET_TACKY_CONDITIONAL_BEGIN_NOT_FOUND);
+                return;
+            }
+
+            // Grab the context
+            const ConditionalContext& context = this->conditional_contexts.back();
+            if (this->operands.size() != context.depth + 1) {
+                error(ErrorType::ET_TACKY_CONDITIONAL_BRANCH_OPERAND_REQUIRED);
+                return;
+            }
+
+            // Grab the value
+            const Operand value = this->operands.back();
+            this->operands.pop_back();
+
+            // Copy the value to result, emit a jump to the end byte, and the false label
+            add_tacky(Tacky(TackyOp::TACKY_COPY,
+                value.value, value.type,
+                context.result, VariableType::TMP));
+            // Jump over the other branch
+            add_tacky(Tacky(TackyOp::TACKY_JUMP, context.end_label, VariableType::LABEL));
+            add_tacky(Tacky(TackyOp::TACKY_LABEL, context.false_label, VariableType::LABEL));
+
+            // And consume the byte
+            consume_byte(OpCode::OP_CONDITIONAL_ELSE);
+        }
+
+        /**
+         * \brief Completes a conditional expression and leaves its value on the stack.
+         *
+         * Requires exactly one false-branch value above the saved stack depth,
+         * copies it to the shared result temporary, emits the end label, and
+         * pushes that temporary as the expression result. It then removes the
+         * conditional context and consumes the marker. Missing context or an
+         * invalid stack depth records an error without consuming the marker.
+         */
+        void tacky_conditional_end() {
+            if (this->conditional_contexts.empty()) {
+                error(ErrorType::ET_TACKY_CONDITIONAL_BEGIN_NOT_FOUND);
+                return;
+            }
+
+            // Grab the context
+            const ConditionalContext context = this->conditional_contexts.back();
+            if (this->operands.size() != context.depth + 1) {
+                error(ErrorType::ET_TACKY_CONDITIONAL_BRANCH_OPERAND_REQUIRED);
+                return;
+            }
+
+            // Grab the value
+            const Operand value = this->operands.back();
+            this->operands.pop_back();
+
+            // Copy the value to result, emit the end label
+            add_tacky(Tacky(TackyOp::TACKY_COPY,
+                value.value, value.type,
+                context.result, VariableType::TMP));
+            add_tacky(Tacky(TackyOp::TACKY_LABEL, context.end_label, VariableType::LABEL));
+
+            // Push back the result, and pop the context
+            this->operands.push_back({context.result, VariableType::TMP});
+            this->conditional_contexts.pop_back();
+
+            // And consume the byte
+            consume_byte(OpCode::OP_CONDITIONAL_END);
+        }
+
+        /**
          * \brief Emit a return from the sole operand and consume the Byte.
          *
          * If the stack does not contain exactly one operand, records an error
@@ -600,6 +824,38 @@ class Tackify {
                     case OpCode::OP_LOGIC_OR: tacky_jump(OpCode::OP_LOGIC_OR); break;
                     case OpCode::OP_AND_BEGIN: tacky_jump_begin(OpCode::OP_AND_BEGIN, "false."); break;
                     case OpCode::OP_OR_BEGIN: tacky_jump_begin(OpCode::OP_OR_BEGIN, "true."); break;
+
+                    // Conditionals
+                    case OpCode::OP_IF: tacky_if(); break;
+                    case OpCode::OP_IF_ELSE: tacky_if_else(); break;
+                    case OpCode::OP_IF_END: tacky_if_end(); break;
+
+                    case OpCode::OP_CONDITIONAL_BEGIN: tacky_conditional_begin(); break;
+                    case OpCode::OP_CONDITIONAL_ELSE: tacky_conditional_else(); break;
+                    case OpCode::OP_CONDITIONAL_END: tacky_conditional_end(); break;
+
+                    // Everyone's favourite keyword
+                    case OpCode::OP_GOTO: {
+                        const std::string label = this->bytes->front().get_value();
+                        add_tacky(Tacky(TackyOp::TACKY_JUMP, label, VariableType::LABEL));
+                        consume_byte(op);
+                        break;
+                    }
+
+                    // Labels
+                    case OpCode::OP_LABEL: {
+                        const std::string label = this->bytes->front().get_value();
+                        add_tacky(Tacky(TackyOp::TACKY_LABEL, label, VariableType::LABEL));
+                        consume_byte(op);
+                        break;
+                    }
+
+                    // Scopes
+                    case OpCode::OP_SCOPE_BEGIN:
+                    case OpCode::OP_SCOPE_END:
+                        // Nuffin' to do!
+                        consume_byte(op);
+                        break;
 
                     default: error(ErrorType::ET_TACKY_UNEXPECTED_BYTE); break;
                 }

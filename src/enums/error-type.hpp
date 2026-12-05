@@ -76,6 +76,13 @@ enum class ErrorType : int {
     ET_TACKY_LOGIC_AND_RIGHT_OPERAND_REQUIRED, ///< A logical AND end marker has no right operand.
     ET_TACKY_LOGIC_OR_RIGHT_OPERAND_REQUIRED,  ///< A logical OR end marker has no right operand.
 
+    ET_TACKY_IF_CONDITION_REQUIRED, ///< An if statement is missing its condition.
+    ET_TACKY_IF_BEGIN_NOT_FOUND,    ///< The beginning marker for an if statement has no matching end marker.
+
+    ET_TACKY_CONDITIONAL_CONDITION_REQUIRED,      ///< A conditional statement is missing its condition.
+    ET_TACKY_CONDITIONAL_BEGIN_NOT_FOUND,         ///< A conditional statement has no matching begin marker.
+    ET_TACKY_CONDITIONAL_BRANCH_OPERAND_REQUIRED, ///< A conditional branch has no operand
+
     ET_TACKY_RETURN_OPERAND_COUNT, ///< A return does not have exactly one operand.
 
     ET_TACKY_UNEXPECTED_BYTE, ///< The tackifier received a Byte it cannot lower.
@@ -147,6 +154,13 @@ const std::map<ErrorType, std::string> error_string_values = {
     { ErrorType::ET_TACKY_LOGIC_OR_BEGIN_NOT_FOUND, "Logical OR has no matching begin marker" },
     { ErrorType::ET_TACKY_LOGIC_AND_RIGHT_OPERAND_REQUIRED, "Logical AND requires a right side operand" },
     { ErrorType::ET_TACKY_LOGIC_OR_RIGHT_OPERAND_REQUIRED, "Logical OR requires a right side operand" },
+
+    { ErrorType::ET_TACKY_IF_CONDITION_REQUIRED, "If statement is missing a condition" },
+    { ErrorType::ET_TACKY_IF_BEGIN_NOT_FOUND, "If statement is missing a beginning marker" },
+
+    { ErrorType::ET_TACKY_CONDITIONAL_CONDITION_REQUIRED, "Conditional statement is missing its condition" },
+    { ErrorType::ET_TACKY_CONDITIONAL_BEGIN_NOT_FOUND, "Conditional statement has no matching begin marker" },
+    { ErrorType::ET_TACKY_CONDITIONAL_BRANCH_OPERAND_REQUIRED, "Conditional branch has no operand" },
 
     { ErrorType::ET_TACKY_RETURN_OPERAND_COUNT, "Return requires exactly one operand" },
 
