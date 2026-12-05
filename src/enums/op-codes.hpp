@@ -55,6 +55,11 @@ enum class OpCode : int {
     OP_LESS_THAN_EQUAL,    //!< Test whether left is less than or equal to right; result is 0 or 1.
     OP_GREATER_THAN_EQUAL, //!< Test whether left is greater than or equal to right; result is 0 or 1.
 
+    // Conditional Operators
+    OP_CONDITIONAL_BEGIN, //!< Begin a conditional ?: operator.
+    OP_CONDITIONAL_ELSE,  //!< Begin the else block of a conditional ?: operator.
+    OP_CONDITIONAL_END,   //!< Marker for the end of a conditional ?: operator.
+
     // Assignment Operators
     OP_DECLARE, //!< Declare a variable.
     OP_ASSIGN,  //!< Assign the right operand to the left operand.
@@ -76,14 +81,23 @@ enum class OpCode : int {
     OP_CONSTANT,   //!< Supply an integer operand as a decimal string in value.
 
     // Keywords
-    OP_RETURN, //!< Return the preceding expression result; corresponds to TK_KEYWORD_RETURN.
+    OP_IF,      //!< Begin an if statement; corresponds to TK_KEYWORD_IF.
+    OP_IF_ELSE, //!< Begin an else block of an if statement; corresponds to TK_KEYWORD_ELSE.
+    OP_GOTO,    //!< Begin a goto statement; corresponds to TK_KEYWORD_GOTO.
+    OP_RETURN,  //!< Return the preceding expression result; corresponds to TK_KEYWORD_RETURN.
 
     // Function
     OP_FUNCTION, //!< Begin a function; value holds its identifier.
 
-    // Short-circuit markers
+    // Markers
+    OP_SCOPE_BEGIN, //!< Begin a scope.
+    OP_SCOPE_END,   //!< End a scope.
+
     OP_AND_BEGIN, //!< After the left operand of &&; skip the right operand if left is zero.
     OP_OR_BEGIN,  //!< After the left operand of ||; skip the right operand if left is nonzero.
+
+    OP_IF_END, //!< Marker for the end of an if statement.
+    OP_LABEL,  //!< Label marker; can be used as the target for a goto.
 
     // Discard
     OP_DISCARD, //!< Discard the preceding expression result; prevents accidental repeated evaluation.
@@ -91,6 +105,7 @@ enum class OpCode : int {
     // Error
     OP_ERROR, //!< Parser error record rather than an executable operation.
 };
+
 
 /**
  * \brief A map of OpCodes to their debug labels.
@@ -132,6 +147,11 @@ const std::map<OpCode, std::string> op_code_string = {
     { OpCode::OP_LESS_THAN_EQUAL, "LESS_THAN_EQUAL" },
     { OpCode::OP_GREATER_THAN_EQUAL, "GREATER_THAN_EQUAL" },
 
+    // Conditional Operators
+    { OpCode::OP_CONDITIONAL_BEGIN, "CONDITIONAL_BEGIN" },
+    { OpCode::OP_CONDITIONAL_ELSE, "CONDITIONAL_ELSE" },
+    { OpCode::OP_CONDITIONAL_END, "CONDITIONAL_END" },
+
     // Assignment Operators
     { OpCode::OP_DECLARE, "DECLARE" },
     { OpCode::OP_ASSIGN, "ASSIGN" },
@@ -153,14 +173,23 @@ const std::map<OpCode, std::string> op_code_string = {
     { OpCode::OP_CONSTANT, "CONSTANT" },
 
     // Keywords
+    { OpCode::OP_IF, "IF" },
+    { OpCode::OP_IF_ELSE, "ELSE" },
+    { OpCode::OP_GOTO, "GOTO" },
     { OpCode::OP_RETURN, "RETURN" },
 
     // Function
     { OpCode::OP_FUNCTION, "FUNCTION" },
 
-    // Short-circuit markers
+    // Markers
+    { OpCode::OP_SCOPE_BEGIN, "SCOPE_BEGIN" },
+    { OpCode::OP_SCOPE_END, "SCOPE_END" },
+
     { OpCode::OP_AND_BEGIN, "AND_BEGIN" },
     { OpCode::OP_OR_BEGIN, "OR_BEGIN" },
+
+    { OpCode::OP_IF_END, "IF_END" },
+    { OpCode::OP_LABEL, "LABEL" },
 
     // Discard
     { OpCode::OP_DISCARD, "DISCARD" },
@@ -168,5 +197,4 @@ const std::map<OpCode, std::string> op_code_string = {
     // Error
     { OpCode::OP_ERROR, "ERROR" },
 };
-
 #endif // OP_CODE

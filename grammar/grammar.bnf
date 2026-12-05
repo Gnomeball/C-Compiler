@@ -28,12 +28,18 @@ declaration ::=
     "int" identifier [ "=" expression ] ";"
 
 statement ::=
-    "return" expression ";" | expression ";" | ";"
+    "return" expression ";" |
+    expression ";" |
+    "if" "(" expression ")" statement [ "else" statement ] |
+    block |
+    "goto" identifier ";" |
+    identifier ":" statement |
+    ";"
 
 // Expressions, with precedence parsing
 
-expression     ::= logical_or [ assigment_op expression ]
-assigment_op   ::= "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>="
+expression     ::= conditional [ assignment_op expression ]
+conditional    ::= logical_or [ "?" expression ":" conditional ]
 logical_or     ::= logical_and { "||" logical_and }
 logical_and    ::= bitwise_or { "&&" bitwise_or }
 bitwise_or     ::= bitwise_xor { "|" bitwise_xor }
@@ -44,9 +50,13 @@ relational     ::= shift { ( "<" | ">" | "<=" | ">=" ) shift }
 shift          ::= additive { ( "<<" | ">>" ) additive }
 additive       ::= multiplicative { ( "+" | "-" ) multiplicative }
 multiplicative ::= factor { ( "*" | "/" | "%" ) factor }
-factor         ::= ( "-" | "~" | "!" | "++" | "--" ) factor | postfix
+factor         ::= postfix | ( "-" | "~" | "!" | "++" | "--" ) factor
 postfix        ::= primary { "++" | "--" }
 primary        ::= "(" expression ")" | integer | identifier
+
+// Operators
+
+assignment_op ::= "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>="
 
 // Raw types
 

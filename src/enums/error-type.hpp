@@ -32,10 +32,13 @@ enum class ErrorType : int {
     ET_EXPECTED_IDENTIFIER,     ///< Expected an identifier.
     ET_EXPECTED_INT_KEYWORD,    ///< Expected the int keyword at a function declaration.
     ET_EXPECTED_RETURN_KEYWORD, ///< Expected the return keyword in a function body.
+    ET_EXPECTED_GOTO_KEYWORD,   ///< Expected the goto keyword.
+    ET_EXPECTED_LABEL,          ///< Expected a label.
 
     ET_EXPECTED_EXPRESSION, ///< Expected an expression or expression operand.
 
     ET_EXPECTED_SEMICOLON,         ///< Expected ';' after a return expression.
+    ET_EXPECTED_COLON,             ///< Expected ':' during a conditional expression.
     ET_EXPECTED_OPEN_PARENTHESIS,  ///< Expected '(' in a function declaration.
     ET_EXPECTED_CLOSE_PARENTHESIS, ///< Expected ')' after parameters or an expression.
     ET_EXPECTED_OPEN_BRACE,        ///< Expected '{' at the start of a function body.
@@ -45,9 +48,11 @@ enum class ErrorType : int {
 
     // Semantic Analysis
 
-    ET_VARIABLE_ALREADY_DECLARED,        ///< Variable with label <x> already declared
-    ET_VARIABLE_NOT_YET_DECLARED,        ///< Variable with label <x> not yet declared
+    ET_VARIABLE_ALREADY_DECLARED,        ///< Variable with label <x> already declared.
+    ET_VARIABLE_NOT_YET_DECLARED,        ///< Variable with label <x> not yet declared.
     ET_OPERAND_IS_NOT_MODIFIABLE_LVALUE, ///< An assignment or update operand is not a modifiable lvalue.
+    ET_LABEL_ALREADY_DECLARED,           ///< Label with value <x> already declared.
+    ET_LABEL_NOT_DECLARED,               ///< Label with value <x> has not been declared.
 
     // Tackifier
 
@@ -70,6 +75,13 @@ enum class ErrorType : int {
     ET_TACKY_LOGIC_OR_BEGIN_NOT_FOUND,         ///< A logical OR end marker has no matching begin marker.
     ET_TACKY_LOGIC_AND_RIGHT_OPERAND_REQUIRED, ///< A logical AND end marker has no right operand.
     ET_TACKY_LOGIC_OR_RIGHT_OPERAND_REQUIRED,  ///< A logical OR end marker has no right operand.
+
+    ET_TACKY_IF_CONDITION_REQUIRED, ///< An if statement is missing its condition.
+    ET_TACKY_IF_BEGIN_NOT_FOUND,    ///< The beginning marker for an if statement has no matching end marker.
+
+    ET_TACKY_CONDITIONAL_CONDITION_REQUIRED,      ///< A conditional statement is missing its condition.
+    ET_TACKY_CONDITIONAL_BEGIN_NOT_FOUND,         ///< A conditional statement has no matching begin marker.
+    ET_TACKY_CONDITIONAL_BRANCH_OPERAND_REQUIRED, ///< A conditional branch has no operand
 
     ET_TACKY_RETURN_OPERAND_COUNT, ///< A return does not have exactly one operand.
 
@@ -99,10 +111,13 @@ const std::map<ErrorType, std::string> error_string_values = {
     { ErrorType::ET_EXPECTED_IDENTIFIER, "Expected Identifier" },
     { ErrorType::ET_EXPECTED_INT_KEYWORD, "Expected int keyword" },
     { ErrorType::ET_EXPECTED_RETURN_KEYWORD, "Expected return keyword" },
+    { ErrorType::ET_EXPECTED_GOTO_KEYWORD, "Expected goto keyword" },
+    { ErrorType::ET_EXPECTED_LABEL, "Expected label" },
 
     { ErrorType::ET_EXPECTED_EXPRESSION, "Expected Expression" },
 
     { ErrorType::ET_EXPECTED_SEMICOLON, "Expected ';'" },
+    { ErrorType::ET_EXPECTED_COLON, "Expected ':'" },
     { ErrorType::ET_EXPECTED_OPEN_PARENTHESIS, "Expected '('" },
     { ErrorType::ET_EXPECTED_CLOSE_PARENTHESIS, "Expected ')'" },
     { ErrorType::ET_EXPECTED_OPEN_BRACE, "Expected '{'" },
@@ -115,6 +130,8 @@ const std::map<ErrorType, std::string> error_string_values = {
     { ErrorType::ET_VARIABLE_ALREADY_DECLARED, "Variable with label '@label@' already declared" },
     { ErrorType::ET_VARIABLE_NOT_YET_DECLARED, "Variable with label '@label@' not yet declared" },
     { ErrorType::ET_OPERAND_IS_NOT_MODIFIABLE_LVALUE, "Operand is not a modifiable lvalue" },
+    { ErrorType::ET_LABEL_ALREADY_DECLARED, "Label with value '@label@' already declared" },
+    { ErrorType::ET_LABEL_NOT_DECLARED, "Label with value '@label@' has not been declared" },
 
     // Tackifier
 
@@ -137,6 +154,13 @@ const std::map<ErrorType, std::string> error_string_values = {
     { ErrorType::ET_TACKY_LOGIC_OR_BEGIN_NOT_FOUND, "Logical OR has no matching begin marker" },
     { ErrorType::ET_TACKY_LOGIC_AND_RIGHT_OPERAND_REQUIRED, "Logical AND requires a right side operand" },
     { ErrorType::ET_TACKY_LOGIC_OR_RIGHT_OPERAND_REQUIRED, "Logical OR requires a right side operand" },
+
+    { ErrorType::ET_TACKY_IF_CONDITION_REQUIRED, "If statement is missing a condition" },
+    { ErrorType::ET_TACKY_IF_BEGIN_NOT_FOUND, "If statement is missing a beginning marker" },
+
+    { ErrorType::ET_TACKY_CONDITIONAL_CONDITION_REQUIRED, "Conditional statement is missing its condition" },
+    { ErrorType::ET_TACKY_CONDITIONAL_BEGIN_NOT_FOUND, "Conditional statement has no matching begin marker" },
+    { ErrorType::ET_TACKY_CONDITIONAL_BRANCH_OPERAND_REQUIRED, "Conditional branch has no operand" },
 
     { ErrorType::ET_TACKY_RETURN_OPERAND_COUNT, "Return requires exactly one operand" },
 

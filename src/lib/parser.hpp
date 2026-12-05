@@ -10,6 +10,7 @@
 #define PARSER
 
 #include <cstdint>
+#include <iterator>
 #include <list>
 #include <string>
 
@@ -177,14 +178,17 @@ class Parser {
         // Helpers
 
         /**
-         * \brief Returns the precedence of a binary operator Token
+         * \brief Returns the precedence of an operator Token handled by parse_expression.
          *
-         * A higher value binds more tightly. Any Token that is not a binary_op
-         * returns -1, which is below every valid minimum precedence and so ends
-         * the precedence-climbing loop in parse_expression.
+         * A higher value binds more tightly. The question mark is handled as a
+         * conditional operator by a separate path in parse_expression; assignment
+         * operators have the lowest precedence and are parsed right-associatively.
+         * Tokens not handled as operators return -1, ending the precedence-climbing
+         * loop when its minimum precedence is zero or greater.
          *
          * \param type The TokenType to check
-         * \return The precedence of the operator, or -1 if it is not a binary_op
+         *
+         * \return The precedence of the operator, or -1 if it is not handled here
          */
         static int precedence_of(const TokenType type) {
             switch (type) {
@@ -216,6 +220,8 @@ class Parser {
                     return 20;
                 case TokenType::TK_PIPE_PIPE:
                     return 15;
+                case TokenType::TK_QUESTION:
+                    return 10;
                 case TokenType::TK_EQUAL:
                 case TokenType::TK_PLUS_EQUAL:
                 case TokenType::TK_MINUS_EQUAL:
@@ -373,7 +379,9 @@ class Parser {
         /**
          * \brief Attempts to parse a primary expression.
          *
-         * Grammar ::=
+         * Grammar:
+         *
+         * primary ::=
          *     "(" expression ")" | integer | identifier
          */
         void parse_primary() {
@@ -406,7 +414,9 @@ class Parser {
         /**
          * \brief Attempts to parse a Postfix Expression.
          *
-         * Grammar ::=
+         * Grammar:
+         *
+         * postfix ::=
          *    primary { "++" | "--" }
          */
         void parse_postfix() {
@@ -436,7 +446,9 @@ class Parser {
          * A factor is the operand of a binary expression: a unary operator
          * applied to another factor, a parenthesised expression, or an integer.
          *
-         * Grammar ::=
+         * Grammar:
+         *
+         * factor ::=
          *     ( "-" | "~" | "!" | "++" | "--" ) factor | postfix
          */
         void parse_factor() {
@@ -522,19 +534,25 @@ class Parser {
         }
 
         /**
-         * \brief Attempts to Parse an Expression
+         * \brief Parses an expression and emits its Byte representation.
          *
-         * Uses precedence climbing so that binary operators chain with the
-         * correct precedence and left-associativity. The operator Byte is
-         * emitted last (postfix), after both of its operands, keeping the flat
-         * Byte stream consumed downstream valid. For && and ||, an OP_AND_BEGIN
-         * or OP_OR_BEGIN marker is emitted after the left operand and before
-         * the right, allowing the tackifier to generate short-circuit control flow.
+         * Uses precedence climbing for binary and assignment operators. Binary
+         * operators of equal precedence associate left; assignment operators
+         * associate right. The conditional operator is parsed separately so its
+         * middle operand can be a full expression and its third operand can nest
+         * another conditional. Binary and assignment operator Bytes are emitted
+         * after their operands (postfix). Conditional markers follow the condition,
+         * separate the true and false branches, and mark the expression's end. For
+         * && and ||, an OP_AND_BEGIN or OP_OR_BEGIN marker follows the left operand
+         * and precedes the right, allowing the tackifier to generate short-circuit
+         * control flow.
          *
          * Grammar:
          *
-         * expression     ::= logical_or [ assigment_op expression ]
-         * assigment_op   ::= "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | "<<=" | ">>="
+         * expression     ::= conditional [ assignment_op expression ]
+         * assignment_op  ::= "=" | "+=" | "-=" | "*=" | "/=" | "%="
+         *                  | "&=" | "|=" | "^=" | "<<=" | ">>="
+         * conditional    ::= logical_or [ "?" expression ":" conditional ]
          * logical_or     ::= logical_and { "||" logical_and }
          * logical_and    ::= bitwise_or { "&&" bitwise_or }
          * bitwise_or     ::= bitwise_xor { "|" bitwise_xor }
@@ -545,7 +563,7 @@ class Parser {
          * shift          ::= additive { ( "<<" | ">>" ) additive }
          * additive       ::= multiplicative { ( "+" | "-" ) multiplicative }
          * multiplicative ::= factor { ( "*" | "/" | "%" ) factor }
-         * factor         ::= ( "-" | "~" | "!" | "++" | "--" ) factor | postfix
+         * factor         ::= postfix | ( "-" | "~" | "!" | "++" | "--" ) factor
          * postfix        ::= primary { "++" | "--" }
          * primary        ::= "(" expression ")" | integer | identifier
          *
@@ -561,11 +579,31 @@ class Parser {
 
             // Left operand
             parse_factor();
+            if (this->found_error) return;
 
-            // { binary_op factor }
-            while (precedence_of(this->tokens->front().get_type()) >= min_precedence) {
+            // Recursively parse the rest of the expression
+            while (!this->tokens->empty() &&  precedence_of(this->tokens->front().get_type()) >= min_precedence) {
                 const TokenType op = this->tokens->front().get_type();
                 const int precedence = precedence_of(op);
+
+                // Insert label bytes for conditional logic, if that's what we find
+                if (op == TokenType::TK_QUESTION) {
+                    consume_token(TokenType::TK_QUESTION);
+                    add_byte(Byte(OpCode::OP_CONDITIONAL_BEGIN));
+
+                    parse_expression();  // Middle operand: full expression.
+                    if (this->found_error) return;
+
+                    consume_token(TokenType::TK_COLON, ErrorType::ET_EXPECTED_COLON);
+                    if (this->found_error) return;
+                    add_byte(Byte(OpCode::OP_CONDITIONAL_ELSE));
+
+                    parse_expression(precedence);  // Third operand: allow another ?:
+                    if (this->found_error) return;
+                    add_byte(Byte(OpCode::OP_CONDITIONAL_END));
+                    continue;
+                }
+
                 Byte operation(op_code_for(op));
                 set_position_of(&operation);
 
@@ -579,10 +617,12 @@ class Parser {
                     add_byte(Byte(OpCode::OP_OR_BEGIN));
                 }
 
+
                 // Parse the right operand at a higher minimum precedence so that operators
                 // of equal precedence are left-associative.  Unless that operator is an
                 // assignment operator, in which case we allow it to associate right.
                 parse_expression(is_assignment_op(op) ? precedence : precedence + 1);
+                if (this->found_error) return;
                 // Emit the operator Byte last (postfix).
                 add_byte(operation);
             }
@@ -592,6 +632,8 @@ class Parser {
          * \brief Attempts to Parse a Declaration
          *
          * Grammar:
+         *
+         * declaration ::=
          *     "int" identifier [ "=" expression ] ";"
          */
         void parse_declaration() {
@@ -614,43 +656,141 @@ class Parser {
         };
 
         /**
-         * \brief Attempts to Parse a Statement
+         * \brief Parses one statement and emits its Byte representation.
          *
          * Grammar:
-         *     "return" expression ";" | expression ";" | ";"
+         *
+         * statement ::=
+         *     "return" expression ";" |
+         *     expression ";" |
+         *     "if" "(" expression ")" statement [ "else" statement ] |
+         *     block |
+         *     "goto" identifier ";" |
+         *     identifier ":" statement |
+         *     ";"
+         *
+         * An if's condition is followed by OP_IF; OP_IF_ELSE separates its
+         * branches when present, and OP_IF_END closes it. The then statement and
+         * any else statement are parsed recursively, so nested if statements are
+         * supported and an else binds to the nearest unmatched if. Expression
+         * statements emit OP_DISCARD after their result; empty statements emit
+         * no expression Byte. An identifier followed by ':' is parsed as a label;
+         * otherwise it begins an expression statement.
          */
         void parse_statement() {
-            if (this->tokens->front().get_type() == TokenType::TK_SEMI_COLON) {
-                // ";"
-                consume_token(TokenType::TK_SEMI_COLON);
-            } else if (this->tokens->front().get_type() == TokenType::TK_KEYWORD_RETURN) {
-                // "return" expression ";"
-                Byte byte(OpCode::OP_RETURN);
-                set_position_of(&byte);
-                consume_token(TokenType::TK_KEYWORD_RETURN, ErrorType::ET_EXPECTED_RETURN_KEYWORD);
-                parse_expression();
-                add_byte(byte);
-                consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
-            } else {
-                // expression ";"
-                parse_expression();
-                if (this->found_error) {
-                    return;
+            switch (this->tokens->front().get_type()) {
+                case TokenType::TK_SEMI_COLON: {
+                    // ";"
+                    consume_token(TokenType::TK_SEMI_COLON);
+                    break;
                 }
-                consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
-                if (!this->found_error) {
-                    add_byte(Byte(OpCode::OP_DISCARD));
+                case TokenType::TK_KEYWORD_RETURN: {
+                    // "return" expression ";"
+                    Byte byte(OpCode::OP_RETURN);
+                    set_position_of(&byte);
+                    consume_token(TokenType::TK_KEYWORD_RETURN, ErrorType::ET_EXPECTED_RETURN_KEYWORD);
+                    if (this->found_error) return;
+                    parse_expression();
+                    if (this->found_error) return;
+                    add_byte(byte);
+                    consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
+                    if (this->found_error) return;
+                    break;
                 }
+                case TokenType::TK_OPEN_BRACE: {
+                    // block
+                    parse_block();
+                    break;
+                }
+                case TokenType::TK_KEYWORD_IF: {
+                    // "if" "(" expression ")" statement [ "else" statement ]
+                    Byte if_begin(OpCode::OP_IF);
+                    set_position_of(&if_begin);
+                    consume_token(TokenType::TK_KEYWORD_IF);
+
+                    consume_token(TokenType::TK_OPEN_PARENTHESIS, ErrorType::ET_EXPECTED_OPEN_PARENTHESIS);
+                    if (this->found_error) return;
+                    parse_expression();
+                    if (this->found_error) return;
+                    consume_token(TokenType::TK_CLOSE_PARENTHESIS, ErrorType::ET_EXPECTED_CLOSE_PARENTHESIS);
+                    if (this->found_error) return;
+
+                    add_byte(if_begin);
+
+                    parse_statement();
+                    if (this->found_error) return;
+
+                    // Check if the next token is an else keyword
+                    if (!this->tokens->empty() && this->tokens->front().get_type() == TokenType::TK_KEYWORD_ELSE) {
+                        Byte if_else(OpCode::OP_IF_ELSE);
+                        set_position_of(&if_else);
+                        consume_token(TokenType::TK_KEYWORD_ELSE);
+                        add_byte(if_else);
+                        parse_statement();
+                        if (this->found_error) return;
+                    }
+
+                    add_byte(Byte(OpCode::OP_IF_END));
+                    break;
+                }
+                case TokenType::TK_KEYWORD_GOTO: {
+                    // "goto" identifier ";"
+                    consume_token(TokenType::TK_KEYWORD_GOTO, ErrorType::ET_EXPECTED_GOTO_KEYWORD);
+                    if (this->found_error) return;
+                    parse_identifier(OpCode::OP_GOTO);
+                    consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
+                    if (this->found_error) return;
+                    break;
+                }
+                case TokenType::TK_IDENTIFIER: {
+                    // identifier ":" | expression ";"
+
+                    // Check if the next token is a colon
+                    auto next = std::next(this->tokens->begin());
+
+                    if (next != tokens->end() && next->get_type() == TokenType::TK_COLON) {
+                        // identifier ":"
+                        parse_identifier(OpCode::OP_LABEL);
+                        consume_token(TokenType::TK_COLON, ErrorType::ET_EXPECTED_LABEL);
+                        if (this->found_error) return;
+                        parse_statement();
+                    } else {
+                        // expression ";"
+                        parse_expression();
+                        if (this->found_error) {
+                            return;
+                        }
+                        consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
+                        if (!this->found_error) {
+                            add_byte(Byte(OpCode::OP_DISCARD));
+                        }
+                    }
+                    break;
+                }
+                default:
+                    // Assume:
+                    // expression ";"
+                    parse_expression();
+                    if (this->found_error) {
+                        return;
+                    }
+                    consume_token(TokenType::TK_SEMI_COLON, ErrorType::ET_EXPECTED_SEMICOLON);
+                    if (!this->found_error) {
+                        add_byte(Byte(OpCode::OP_DISCARD));
+                    }
             }
         }
 
         /**
-         * \brief Attempts to Parse a Block Content
+         * \brief Parses one declaration or statement inside a block.
          *
          * Grammar:
          *
          * block_content ::=
          *     declaration | statement
+         *
+         * In the current grammar, declarations start with "int"; this leading
+         * token distinguishes them from statements without consuming it here.
          */
         void parse_block_content() {
             if (this->tokens->front().get_type() == TokenType::TK_KEYWORD_INT) {
@@ -662,15 +802,21 @@ class Parser {
         }
 
         /**
-         * \brief Attempts to Parse a Block
+         * \brief Parses a compound statement and emits its scope boundaries.
          *
          * Grammar:
          *
          * block ::=
          *     "{" block_content* "}"
+         *
+         * OP_SCOPE_BEGIN is emitted after the opening brace and OP_SCOPE_END
+         * after the closing brace. Contents are parsed until '}', EOF, or an
+         * error; EOF before '}' is diagnosed as a missing closing brace.
          */
         void parse_block() {
             consume_token(TokenType::TK_OPEN_BRACE, ErrorType::ET_EXPECTED_OPEN_BRACE);
+            if (this->found_error) return;
+            add_byte(Byte(OpCode::OP_SCOPE_BEGIN));
 
             while (!this->found_error && !this->tokens->empty() &&
                    this->tokens->front().get_type() != TokenType::TK_CLOSE_BRACE &&
@@ -680,6 +826,9 @@ class Parser {
 
             if (!this->found_error && !this->tokens->empty()) {
                 consume_token(TokenType::TK_CLOSE_BRACE, ErrorType::ET_EXPECTED_CLOSE_BRACE);
+                if (!this->found_error) {
+                    add_byte(Byte(OpCode::OP_SCOPE_END));
+                }
             }
         }
 

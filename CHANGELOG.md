@@ -4,19 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ### In progress
 
-Chapter Five;
-
-- [x] Tokenising
-- [x] Parsing
-- [ ] Tackifying
-- [ ] Code Generation
-
-Extra Credit;
-
-- [x] Tokenising
-- [x] Parsing
-- [ ] Tackifying
-- [ ] Code Generation
+Chapter 8, eventually
 
 ### Stretch Goals
 
@@ -26,11 +14,125 @@ Stretch Goals, listed in order of how achievable I think they might be:
 
 Done! (now I just have to maintain it)
 
-- [ ] Literate Commenting, not quite to the extent that Knuth envisioned, but commenting that at least tries to maximise human readability even for those unfamiliar with programming language syntax.
+- [x] Literate Commenting, not quite to the extent that Knuth envisioned, but commenting that at least tries to maximise human readability even for those unfamiliar with programming language syntax.
 
 Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Bytecode output, which would be invoked with a `-bytecode` flag, and would output a `.bytes` file that can also be used as input for the Compiler, this would then also necessitate a new control flow for the Compiler, in which the input would skip the Tokeniser and Parser.
+
+#### Chapters Six and Seven Complete - 2026-5-12
+
+Another late night session, another chapter finished; if statements, conditional operators, goto, labels, and scopes now have the required tacky support, and we're passing all of the tests;
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 7 --extra-credit --verbose
+..........................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 298 tests in 23.362s
+
+OK
+```
+
+We can also *technically* compile loops, although they're extremely cursed ...
+
+```c
+int main(void) {
+    int a = 1;
+    runs_five_times:
+    if (a == 6) {
+        goto structured_programming;
+    } else {
+        a += 1;
+        goto runs_five_times;
+    }
+    structured_programming: return a;
+}
+```
+
+... chapter 8 will of course allow this to be done properly.
+
+I may work on stand-alone byte output before I attack that though, so I can finally tick off the third of my stretch goals; I do need to work out how that's going to work though.. currently I envisage a flag that will stop the compiler at a point to output some kind of file (have yet to decide the layout), and then some clever logic on the way in that allows the compiler to detect if it's being fed C, or bytes - it does need some thought though.
+
+#### 2026-4-12
+
+Semantic validation has been updated to support if statements, conditional operators, goto, labels, and scopes.
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 7 --stage validate --extra-credit --verbose
+..........................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 298 tests in 18.011s
+
+OK
+
+```
+
+And honestly, it's somehow quite readable; but I guess that's just the power of postfix - everything's a stack!
+
+```c
+int main(void) {
+    int a = 5;
+    goto thing;
+    if (a == 5) {
+        return 0;
+    }
+    thing: return 1;
+}
+```
+
+```asm
+Byte [Op: FUNCTION, Identifier: main]
+Byte [Op: SCOPE_BEGIN]
+Byte [Op: DECLARE, Identifier: var.a.0]
+Byte [Op: IDENTIFIER, Value: var.a.0]
+Byte [Op: CONSTANT, Value: 5]
+Byte [Op: ASSIGN]
+Byte [Op: DISCARD]
+Byte [Op: GOTO, Value: lbl.thing.1]
+Byte [Op: IDENTIFIER, Value: var.a.0]
+Byte [Op: CONSTANT, Value: 5]
+Byte [Op: EQUAL]
+Byte [Op: IF]
+Byte [Op: SCOPE_BEGIN]
+Byte [Op: CONSTANT, Value: 0]
+Byte [Op: RETURN]
+Byte [Op: SCOPE_END]
+Byte [Op: IF_END]
+Byte [Op: LABEL, Value: lbl.thing.1]
+Byte [Op: CONSTANT, Value: 1]
+Byte [Op: RETURN]
+Byte [Op: SCOPE_END]
+```
+
+#### 2026-2-12
+
+The grammar has been extended to cover if statements, conditional operators, and everyone's favourite keyword; the parser has also been extended to support these, and as such;
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 7 --stage parse --extra-credit --verbose
+..........................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 298 tests in 17.807s
+
+OK
+```
+
+.. lots of dots now :p
+
+#### 2026-30-11
+
+Chapter 6 only adding singular statement if statements wasn't really entirely to my liking, especially as you then add compound statements to them in chapter 7, so I've decided I shall be attacking them together.  With that said, and a tokeniser that's already way too overbuilt, grammar rules have been updated to support both chapters 6 and 7.
+
+```shell
+Nymph → ~/D/C/P/C/tests $ ./test_compiler ../compiler.py --chapter 7 --stage lex --extra-credit --verbose
+..........................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 298 tests in 17.471s
+
+OK
+```
+
+Work may or may not continue during this year's AoC, idk yet.
 
 #### Chapter Five Complete - 2026-11-30
 

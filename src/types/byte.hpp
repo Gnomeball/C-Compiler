@@ -212,6 +212,8 @@ class Byte {
             switch (this->op) {
                 case OpCode::OP_IDENTIFIER:
                 case OpCode::OP_CONSTANT:
+                case OpCode::OP_GOTO:
+                case OpCode::OP_LABEL:
                     out += ", Value: " + this->value;
                     break;
                 case OpCode::OP_RETURN:
