@@ -150,8 +150,8 @@
 // #define DEBUG_PRINT_ASSEMBLY
 
 /**
- * \brief Prints out the path of any created assembly file prior to it's creation
+ * \brief Prints out the path of any created assembly file prior to its creation
  *
- * Output path : test/test.asm
+ * Output path : misc/test.asm
  */
 #define DEBUG_PRINT_OUTPUT_PATH

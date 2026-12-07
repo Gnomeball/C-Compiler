@@ -7,6 +7,7 @@
 #include <list>
 #include <stdexcept>
 #include <string>
+#include <filesystem>
 
 #include "debug.hpp"
 
@@ -16,6 +17,7 @@
 #include "lib/parser.hpp"
 #include "lib/semantic-analysis.hpp"
 #include "lib/tackify.hpp"
+#include "lib/tacky-export.hpp"
 #include "lib/tokeniser.hpp"
 
 #include "types/tacky.hpp"
@@ -25,20 +27,44 @@
  * \brief Print command-line usage to standard error and exit with status 2.
  */
 static void usage() {
-    std::cerr <<   "Usage: <file> <stop> <stage?>" << std::endl
+    std::cerr <<   "Usage: compiler <file> [stage] [--keep-assembly] [--export-tacky | --import-tacky <path>]" << std::endl
               <<   "" << std::endl
               <<   "arguments:" << std::endl
-              <<   "  file        which file you wish to compile, should point to a file with a .c extension" << std::endl
-              << R"(  stop        should the compiler stop early, either "True" or "False")" << std::endl
+              <<   "  file            Which file you wish to compile; should point to a file with a .c extension." << std::endl
               <<   "" << std::endl
               <<   "optional:" << std::endl
-              << R"(  stage       when should the compiler stop, only used if stop is specified as "True";)" << std::endl
-              <<   "              possible values are 1 (lex), 2 (parse), 3 (validate), 4 (tacky), 5 (assemble), and 6 (codegen, default);" << std::endl
-              << R"(              if stop is set to "False" then this value is ignored)" << std::endl;
+              <<   "  stage           Stop after this stage; omit it to run the full pipeline." << std::endl
+              <<   "                  Possible values are --lex, --parse, --validate, --tacky, --assemble, and --codegen." << std::endl
+              <<   "" << std::endl
+              <<  "  --keep-assembly       Accepted for compatibility; native code generation keeps assembly by default." << std::endl
+              <<  "  --export-tacky         Export Tacky to a sibling CSV file (not implemented yet)." << std::endl
+              <<  "  --import-tacky <path>  Resume from the specified Tacky file (not implemented yet)." << std::endl
+              <<  "  Optional flags may be reordered; the Tacky import path must immediately follow --import-tacky." << std::endl
+              <<   "" << std::endl;
     exit(2);
 }
 
+/**
+ * \brief Parse the stage argument.
+ *
+ * @param value A string representing the stage
+ *
+ * @return An integer value representing the stage
+ */
+static int parse_stage(const std::string& value) {
+    if (value == "--lex")       return 1;
+    if (value == "--parse")     return 2;
+    if (value == "--validate")  return 3;
+    if (value == "--tacky")     return 4;
+    if (value == "--assemble")  return 5;
+    if (value == "--codegen")   return 6;
+    throw std::invalid_argument("invalid stage");
+}
+
 // >> Begin Forward Reference
+
+int full_pipeline(const std::string &input_file, int stage, bool tacky_export, std::string &tacky_path);
+int partial_pipeline(const std::string &tacky_path, int stage);
 
 int tokenise(const std::string &input_file, std::list<Token> &tokens, ErrorHandler &error_handler);
 int parse(std::list<Token> &tokens, std::list<Byte> &bytes, ErrorHandler &error_handler);
@@ -52,56 +78,108 @@ int generate(std::list<Assembly> &assembly, const std::string &input_file);
 /**
  * \brief Run the compiler pipeline up to the requested stage.
  *
- * The stages are tokenisation, parsing, tackification, assembly lowering and
- * code generation. A stop value of "True" selects the last stage to run;
- * the optional stage defaults to 6. "False" runs all stages and ignores the
- * optional stage argument. Processing stops immediately on a stage error.
+ * The stages are tokenisation, parsing, validation, tackification, assembly
+ * lowering and code generation. Supplying a stage selects the last stage to
+ * run; omitting it runs the full pipeline. Processing stops immediately on a
+ * stage error.
  *
  * \param argc Number of command-line arguments, including the program name
- * \param argv Program name, input path, stop flag and optional stage
+ * \param argv Program name, input path, and optional stage or compiler flags
  *
  * \return 0 on success, 1 on a reported stage error, or 3 for a malformed
- * stop flag or stage. An incorrect argument count exits with status 2.
- * Code generation failures are not reflected in the return status.
+ * stage or Tacky option. An incorrect argument count exits with status 2.
  */
 int main(int argc, char *argv[]) {
-    if (argc < 3 || argc > 4) {
+    if (argc < 2 || argc > 7) {
         usage();
     }
 
-    // Grab command line arguments
-    const std::string input_file = argv[1]; // string
-    const std::string stop = argv[2]; // bool string
-    int stage = 6; // int
-    if ("True" != stop && "False" != stop) {
-        std::cerr << "Error: Value of <stop> is malformed" << std::endl;
-        return 3;
-    }
+    // Attempt to parse the args
 
-    if ("True" == stop && argc == 4) {
-        try {
-            size_t parsed_length = 0;
-            stage = std::stoi(argv[3], &parsed_length);
-            if (parsed_length != std::string(argv[3]).length()) {
-                throw std::invalid_argument("invalid stage");
+    const std::string input_file = argv[1];
+    int stage = 6;
+    bool stage_provided = false;
+    bool keep_assembly = false;
+    bool export_tacky = false;
+    bool import_tacky = false;
+    std::string tacky_path;
+
+    for (int argument_index = 2; argument_index < argc; ++argument_index) {
+        const std::string option = argv[argument_index];
+
+        if (option == "--keep-assembly") {
+            if (keep_assembly) usage();
+            keep_assembly = true;
+            continue;
+        }
+
+        if (option == "--export-tacky") {
+            if (export_tacky || import_tacky) usage();
+            export_tacky = true;
+            std::filesystem::path output(input_file);
+            output.replace_extension(".csv");
+            tacky_path = output.string();
+            continue;
+        }
+
+        if (option == "--import-tacky") {
+            if (export_tacky || import_tacky || argument_index + 1 >= argc ||
+                argv[argument_index + 1][0] == '\0') {
+                usage();
             }
+            import_tacky = true;
+            tacky_path = argv[++argument_index];
+            continue;
+        }
+
+        if (stage_provided) usage();
+        try {
+            stage = parse_stage(option);
         } catch (const std::exception&) {
             std::cerr << "Error: Value of <stage> is malformed" << std::endl;
             return 3;
         }
+        stage_provided = true;
     }
 
-    // std::cout << input_file << stop << stage << std::endl;
+    (void) keep_assembly;
 
-    if (stage < 1 || stage > 6) {
-        // value given for the stage is malformed, return an error
-        std::cerr << "Error: Value of <stage> is malformed" << std::endl;
+    // If stage is too low to reach export, but export is requested
+
+    if (stage < 4 && export_tacky) {
+        std::cerr << "Error: Stage is too low to export Tacky" << std::endl;
         return 3;
     }
 
+    // Currently not implemented!
 
-    // initialise(input_file);
+    if (import_tacky) {
+        std::cerr << "Tacky resumption is not implemented yet!" << std::endl;
+        return 1;
+    }
 
+    // If we're exporting tacky, we need to send the flag into the correct function
+    // If we're importing tacky, then we need to start the compilation chain at a different starting point
+    // Otherwise, we run the pipeline as normal
+
+    if (true == import_tacky) {
+        return partial_pipeline(tacky_path, stage);
+    } else {
+        return full_pipeline(input_file, stage, export_tacky, tacky_path);
+    }
+
+}
+
+/**
+ * Function to run the full pipeline, beginning with a C source file.
+ *
+ * @param input_file The input file to be compiled
+ * @param stage The stage to stop the pipeline at
+ * @param tacky_path The path for the Tacky file to be exported, if set
+ *
+ * @return 0 on success, 1 on a reported stage error.
+ */
+int full_pipeline(const std::string &input_file, int stage, bool tacky_export, std::string &tacky_path) {
     auto error_handler = ErrorHandler(input_file);
     int error = 1; // Assume failure for safety
 
@@ -147,6 +225,17 @@ int main(int argc, char *argv[]) {
         return error;
     }
 
+    // if tacky-export is true, call to export the tacky before we consume it
+
+    if (tacky_export) {
+        TackyExport exporter(&tacky, &tacky_path);
+        error = exporter.export_tacky();
+    }
+
+    if (error != 0) {
+        return error;
+    }
+
     std::list<Assembly> assembly;
 
     // If the value in stage == 5, we will tokenise, parse, validate, tacky, and assemble
@@ -161,6 +250,47 @@ int main(int argc, char *argv[]) {
     // If the value in stage == 6, we will tokenise, parse, validate, tacky, assemble, and codegen
     if (stage >= 6) {
         error = generate(assembly, input_file);
+    }
+
+    if (error != 0) {
+        return error;
+    }
+
+    return 0;
+}
+
+/**
+ * Function to run only a partial pipeline, beginning with imported Tacky.
+ *
+ * @param tacky_path
+ * @param stage
+ *
+ * @return 0 on success, 1 on a reported stage error.
+ */
+int partial_pipeline(const std::string &tacky_path, int stage) {
+    // auto error_handler = ErrorHandler(input_file); // need different kind of error_handler, or an extension
+    int error = 1; // Assume failure for safety
+
+    std::list<Tacky> tacky; // need to read this in, as well as verify it's ok
+
+    std::list<Assembly> assembly;
+
+    // If the value in stage == 5, we will tokenise, parse, validate, tacky, and assemble
+    if (stage >= 5) {
+        error = assemble(tacky, assembly);
+    }
+
+    if (error != 0) {
+        return error;
+    }
+
+    // If the value in stage == 6, we will tokenise, parse, validate, tacky, assemble, and codegen
+    if (stage >= 6) {
+        error = generate(assembly, tacky_path);
+    }
+
+    if (error != 0) {
+        return error;
     }
 
     return 0;

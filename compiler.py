@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Optional
 
 parser = argparse.ArgumentParser(prog='compiler')
 
@@ -24,6 +25,10 @@ def setup_args():
     parser.add_argument('--tacky',    help='Stop after Tackifying the input file',             action='store_true')
     parser.add_argument('--assemble', help='Stop after Assembling the input file',             action='store_true')
     parser.add_argument('--codegen',  help='Stop after Compiling the input file',              action='store_true')
+
+    tacky_mode = parser.add_mutually_exclusive_group()
+    tacky_mode.add_argument('--tacky-export', help='Export Tacky to a sibling CSV file', action='store_true')
+    tacky_mode.add_argument('--tacky-resume', help='Resume from the specified Tacky file')
 
     parser.add_argument('--keep-assembly', help='Don\'t delete the assembly file after compilation', action='store_true')
 
@@ -49,10 +54,12 @@ def do_preprocess(source_file: Path) -> int:
     ret = subprocess.run(["clang", *flags, str(source_file), "-o", str(preprocessed_file)])
     return ret.returncode
 
-def do_compile(source_file: Path, stop: str, stage: str) -> int:
+def do_compile(source_file: Path, stage: Optional[str] = None,
+               tacky_export: bool = False,
+               tacky_resume: bool = False, tacky_resume_path: str = "empty") -> int:
     """Runs the compiler against the preprocessed source file.
 
-    Runs the compiler against  the preprocessed source file, producing a
+    Runs the compiler against the preprocessed source file, producing a
     sibling `.asm` file using the same file name, returning the exit code.
     The `.i` file is always removed, regardless of exit code.
 
@@ -60,15 +67,29 @@ def do_compile(source_file: Path, stop: str, stage: str) -> int:
 
     Args:
         :param source_file: The source file to compile.
-        :param stage: The stage to compile up until.
-        :param stop: Whether to stop after the given stage.
+        :param stage: The stage to stop after, or None to run the full pipeline.
+        :param tacky_export: True if we want to export the tacky file.
+        :param tacky_resume: True if we want to resume from a tacky file.
+        :param tacky_resume_path: The path to resume from, if provided.
 
     Returns:
         int: 0 if compilation succeeded, non-zero otherwise.
     """
     preprocessed_file = source_file.with_suffix(".i")
+    args = [str(COMPILER_PATH), str(preprocessed_file)]
+
+    if stage is not None:
+        args.append(stage)
+
+    # if we are to export the tacky file, ensure to include the arguments
+    if tacky_export:
+        args.extend(["--export-tacky"])
+    # equally, if we are to resume from a tacky file, ensure to include those
+    elif tacky_resume:
+        args.extend(["--import-tacky", tacky_resume_path])
+
     try:
-        ret = subprocess.run([str(COMPILER_PATH), str(preprocessed_file), stop, stage])
+        ret = subprocess.run(args)
         return ret.returncode
     finally:
         if preprocessed_file.exists():
@@ -114,9 +135,10 @@ def main():
 
     Begins by checking if the input file exists, and is a file, and that clang is on the PATH.
     If any of these checks fail, the compiler stops and returns a non-zero exit code.  Otherwise,
-    executes the compiler stages as specified, stopping at the earliest stage in the pipeline,
-    regardless if multiple `stop` flags are supplied.  If a stage fails, the compiler stops and
-    returns a non-zero exit code. If all stages succeed, the compiler returns 0.
+    executes the compiler stages as specified. If a stage flag is supplied, compilation stops
+    at the earliest selected stage; without one, the full pipeline runs and the result is linked.
+    If a stage fails, the compiler stops and returns a non-zero exit code. If all stages succeed,
+    the compiler returns 0.
     """
 
     # setup the arguments
@@ -128,13 +150,20 @@ def main():
         print(f"Input file not found : {args.file}", file=sys.stderr)
         return 1
 
-    # define our stages, and determine if we are stopping
+    # Define stages; the earliest selected stage is the stop point.
+    stage_options = ("--lex", "--parse", "--validate", "--tacky", "--assemble", "--codegen")
     stage_flags = (args.lex, args.parse, args.validate, args.tacky, args.assemble, args.codegen)
-    stop = any(stage_flags)
     stage = next(
-        (index for index, enabled in enumerate(stage_flags, start=1) if enabled),
-        len(stage_flags),
+        (option for option, enabled in zip(stage_options, stage_flags) if enabled),
+        None,
     )
+    stage_number = stage_options.index(stage) + 1 if stage is not None else len(stage_options)
+
+    # check if we are trying to export the tacky file, but before we even reach that stage
+    if args.tacky_export:
+        if stage_number < 4:
+            print("Cannot export tacky file before tacky stage", file=sys.stderr)
+            return 1
 
     # check if clang exists and can be used
     if shutil.which("clang") is None:
@@ -150,10 +179,15 @@ def main():
         return ret
 
     # run the compiler
-    ret = do_compile(source_file, str(stop), str(stage))
+    ret = do_compile(
+        source_file, stage,
+        tacky_export=bool(args.tacky_export),
+        tacky_resume=bool(args.tacky_resume),
+        tacky_resume_path=args.tacky_resume or "empty",
+    )
 
-    # if we stopped, or the return code was non-zero, exit
-    if stop or ret != 0:
+    # If a stage was selected, do not link the generated assembly.
+    if stage is not None or ret != 0:
         return ret
     # print(f"Python ret value = {ret}")
 

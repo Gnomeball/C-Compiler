@@ -22,33 +22,35 @@ To build this project, you will require the Clang, and Clang++ compilers, as wel
 
 The provided [makefile](makefile) should be used to build the project with;
 
-```sh
+```shell
 make clean all
 ```
 
 You should then have a built executable at `bin/compiler`.
 
-This file can be run directly, by following the usage guide within [main](src/main.cpp), or, more advisably, run through the compiler driver, which requires Python 3.
+This file can be run directly, by following the usage guide within [main](src/main.cpp), or, more advisably, run through the compiler driver, which requires Python 3. The native compiler emits assembly but does not link an executable, so its `--keep-assembly` option is accepted as a compatibility no-op; the Python driver links the output and removes the assembly unless asked to keep it.
 
 To run this you use the following;
 
-```sh
-./compiler.py <stage> <file>
+```shell
+./compiler.py <file> [stage]
 ```
 
-Where `stage` is one of `--lex`, `--parse`, `--validate`, `--tacky`, `--codegen`, or `--assemble`, and `file` is a path to a C source file containing code that is adequately descried by the current [grammar](grammar/grammar.bnf).  In addition to these, you can run the compiler driver with the `--keep-assembly` flag to keep the generated assembly file.
+`file` is a path to a C source file containing code adequately described by the current [grammar](grammar/grammar.bnf). If `stage` is omitted, the driver runs the full pipeline and links an executable. Supplying one of `--lex`, `--parse`, `--validate`, `--tacky`, `--assemble`, or `--codegen` stops after that stage; for example, `--codegen` leaves the generated assembly without linking it.
+
+In addition to these, you can run the compiler driver with the `--keep-assembly` flag to keep the generated assembly file.  Whilst not yet implemented you may also supply `--tacky-export` and `--tacky-resume` flags, alongside a path if resuming, if you wish for the compiler to either export, or resume from, a file containing Tacky code.
 
 ## GitHub Actions tests
 
 [![C/C++ CI](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml/badge.svg?branch=master)](https://github.com/Gnomeball/C-Compiler/actions/workflows/c-cpp.yml)
 
-The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and on this branch runs everything up to Chapter 7's tests, including Extra Credit.  As I am currently not making any compiler additions, at least not as far as the book is concerned, these are now my backup "I hope I didn't break anything" tests. 
+The CI workflow fetches the [compiler test suite](https://github.com/nlsandler/writing-a-c-compiler-tests) into `tests/` and on this branch runs everything up to Chapter 7's tests, including Extra Credit.  As I am currently not making any compiler additions, at least not as far as the book is concerned, these are now my backup "I hope I didn't break anything" tests.
 
 ## Documentation
 
 This project uses Doxygen to generate its documentation.  To build it, simply run;
 
-```sh
+```shell
 doxygen
 ```
 

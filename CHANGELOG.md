@@ -20,13 +20,17 @@ Significantly done; though will always remain work in progress.
 
 - [ ] Stand-alone Tacky output, which would be invoked with a `tacky-out` flag, and would output a `.tacky` file that can also be used as input for the Compiler.  This would then also necessitate a new control flow for the back end of the Compiler, for which the input would skip earlier stages.
 
-In progress, probably.
+Half done; output yes, resuming no.
 
 - [ ] Target `arm64` in addition to `x86_64`.  This would require a change in the back end pipline of the compiler, whereby after the initial Tackify stage the compiler would instead invoke specific copies of the clean-up, compiler, and codegen stages which would target the requested architecture.
 
 Not yet.
 
-#### 2026-15-5
+#### 2026-12-6
+
+Standalone Tacky output has been added, alongside the necessary CLI flags, and a test suite to confirm I broke nothing.  It's totally useless at the moment though because the compiler doesn't support resuming from this Tacky.. that's next.
+
+#### 2026-12-5
 
 Stretch goals .. really big ones.
 

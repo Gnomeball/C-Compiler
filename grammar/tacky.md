@@ -4,6 +4,8 @@ Tacky is the intermediate representation produced by the tackifier and consumed 
 
 The tackifier uses `IMM` for numeric immediate values such as `1`, `TMP` for generated temporaries such as `tmp.0` and resolved local variables such as `var.a.0`, and `LABEL` for jump targets and labels. Numeric immediates are signed decimal strings without an assembly-specific prefix. The x86 backend adds the AT&T `$` prefix when it lowers an immediate into assembly; that prefix is not part of Tacky. Function names are also stored in `src_a` with type `IMM`, but are names rather than numeric immediates. A dash below means the field is unused by that operation; the corresponding type field may be uninitialised.
 
+Standalone Tacky CSV files begin with the version row `TACKY,1`, followed by the column header `operation,src_a_role,src_a,src_b_role,src_b,dest_role,dest` and then one row per operation. The version identifies the CSV contract, independently of the compiler version.
+
 ## Operations
 
 Names in this table omit the `TACKY_` prefix from `TackyOp`.
